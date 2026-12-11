@@ -1,0 +1,108 @@
+<div class="dialog-backdrop" (click)="onBackdropClick($event)" role="dialog" aria-modal="true" aria-labelledby="setup-dialog-title">
+  <div class="dialog-panel">
+    <div class="dialog-header">
+      <div>
+        <span class="dialog-badge">🏖️ BRIEFING DEL GUSCIO</span>
+        <h2 id="setup-dialog-title" class="dialog-title">Setup Campiondaggio x Viaggio  2027</h2>
+      </div>
+      <button type="button" class="close-btn" (click)="closed.emit()" aria-label="Chiudi finestra">✕</button>
+    </div>
+
+    <div class="dialog-body">
+      <!-- 1. Scelta numero partecipanti + Conferma -->
+      <section class="setup-section">
+        <label for="participants-count" class="section-label">1. Numero di partecipanti</label>
+        <div class="inline-row">
+          <input
+            id="participants-count"
+            type="number"
+            min="1"
+            max="99"
+            class="input-control input-number"
+            [ngModel]="participantsInput()"
+            (ngModelChange)="onParticipantsChange($event)"
+          />
+          <button type="button" class="btn-secondary" (click)="onConfirmParticipants()">
+            Conferma
+          </button>
+        </div>
+        @if (participantsFeedback()) {
+          <p class="status-ok">✓ {{ participantsFeedback() }}</p>
+        }
+      </section>
+
+      <!-- 2. Inserimento vacanze partecipanti + Lista con Edita e Rimuovi -->
+      <section class="setup-section">
+        <label for="vacation-input" class="section-label">
+          2. Vacanze partecipanti ({{ state()?.vacations?.length ?? 0 }} inserite)
+        </label>
+        <div class="inline-row">
+          <input
+            id="vacation-input"
+            type="text"
+            class="input-control"
+            placeholder="Es. Salento on the road, Giappone, Scozia..."
+            [ngModel]="newVacationName()"
+            (ngModelChange)="newVacationName.set($event)"
+            (keydown.enter)="onAddVacation()"
+          />
+          <button type="button" class="btn-accent" (click)="onAddVacation()">
+            + Aggiungi
+          </button>
+        </div>
+
+        <ul class="vacations-list">
+          @for (item of state()?.vacations ?? []; track item.id; let idx = $index) {
+            <li class="vacation-item">
+              @if (editingId() === item.id) {
+                <input
+                  type="text"
+                  class="input-control edit-input"
+                  [ngModel]="editingName()"
+                  (ngModelChange)="editingName.set($event)"
+                  (keydown.enter)="saveEdit(item.id)"
+                  (keydown.escape)="cancelEdit()"
+                />
+                <div class="item-actions">
+                  <button type="button" class="btn-mini btn-save" (click)="saveEdit(item.id)">Salva</button>
+                  <button type="button" class="btn-mini btn-cancel" (click)="cancelEdit()">Annulla</button>
+                </div>
+              } @else {
+                <span class="vacation-name">
+                  <span class="item-index">#{{ idx + 1 }}</span>
+                  {{ item.name }}
+                </span>
+                <div class="item-actions">
+                  <button type="button" class="btn-mini btn-edit" (click)="startEdit(item.id, item.name)">
+                    Edita
+                  </button>
+                  <button type="button" class="btn-mini btn-remove" (click)="removeVacation(item.id)">
+                    Rimuovi
+                  </button>
+                </div>
+              }
+            </li>
+          } @empty {
+            <li class="empty-list">Nessuna vacanza inserita ancora. Aggiungine almeno 2 per avviare il tabellone.</li>
+          }
+        </ul>
+      </section>
+
+      @if (formError()) {
+        <p class="error-msg">{{ formError() }}</p>
+      }
+    </div>
+
+    <!-- 3. Pulsante di conferma finale in fondo -->
+    <div class="dialog-footer">
+      <button
+        type="button"
+        class="btn-primary-confirm"
+        [disabled]="!canSubmitChampionship()"
+        (click)="onConfirmChampionship()"
+      >
+        🏆 Conferma e vai al Campionato
+      </button>
+    </div>
+  </div>
+</div>

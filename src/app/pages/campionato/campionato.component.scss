@@ -1,0 +1,389 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: #0f172a;
+}
+
+.championship-wrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, #fef3c7 85%, #fde68a 100%);
+}
+
+.top-bar-section,
+.card-section {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 18px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1);
+  border: 1px solid #e2e8f0;
+  box-sizing: border-box;
+}
+
+.top-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.back-home-link {
+  text-decoration: none;
+  font-weight: 700;
+  color: #0369a1;
+  background: #e0f2fe;
+  padding: 0.45rem 0.85rem;
+  border-radius: 10px;
+}
+
+.page-title {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.5vw, 1.85rem);
+  font-weight: 900;
+  text-align: center;
+  flex: 1;
+}
+
+.btn-crown {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  border: none;
+  padding: 0.55rem 1rem;
+  border-radius: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.rounds-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.75rem;
+  background: #f0f9ff;
+  border-radius: 14px;
+  border: 1px solid #bae6fd;
+}
+
+.rounds-pills {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  flex: 1;
+}
+
+.round-pill {
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  border: 1.5px solid #0284c7;
+  background: #ffffff;
+  color: #0369a1;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.round-pill.active {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.round-step-btn {
+  padding: 0.45rem 0.85rem;
+  border-radius: 10px;
+  border: none;
+  background: #0f172a;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.round-step-btn:disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.round-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+  margin-top: 0.8rem;
+  font-size: 0.88rem;
+  color: #334155;
+}
+
+.standings-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.section-heading {
+  margin: 0 0 0.85rem 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.standings-header-row .section-heading {
+  margin-bottom: 0;
+}
+
+.legend-badges {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+}
+
+.gold-badge {
+  background: #fef08a;
+  color: #854d0e;
+  border: 1px solid #eab308;
+}
+
+.red-badge {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #ef4444;
+}
+
+.table-responsive {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.7rem 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  text-align: center;
+}
+
+.data-table th {
+  background: #f8fafc;
+  font-weight: 800;
+  text-transform: lowercase;
+  color: #334155;
+}
+
+.team-cell {
+  text-align: left !important;
+  font-weight: 700;
+}
+
+.pos-cell,
+.points-cell {
+  font-weight: 800;
+}
+
+.score-input {
+  width: 72px;
+  padding: 0.4rem 0.5rem;
+  text-align: center;
+  font-weight: 700;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+}
+
+.btn-confirm-match {
+  padding: 0.45rem 0.9rem;
+  border: none;
+  border-radius: 8px;
+  background: #f97316;
+  color: #ffffff;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-confirm-match:disabled {
+  background: #cbd5e1;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.confirmed-row {
+  background-color: #f0fdf4;
+}
+
+/* Prima in classifica: ORO */
+.standings-table tbody tr.row-leader {
+  background: linear-gradient(90deg, #fef08a 0%, #fde047 100%);
+  color: #422006;
+  font-weight: 700;
+}
+
+/* Squadre eliminate matematicamente: ROSSO */
+.standings-table tbody tr.row-eliminated {
+  background-color: #fee2e2;
+  color: #7f1d1d;
+}
+
+.tag-pill {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.tag-gold {
+  background: #ca8a04;
+  color: #ffffff;
+}
+
+.tag-red {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+/* FOOTER IDENTICO ALLA HOME */
+.vacation-footer {
+  text-align: center;
+  padding-top: 1rem;
+  border-top: 1px dashed rgba(15, 23, 42, 0.15);
+  width: 100%;
+  max-width: 700px;
+  margin: auto auto 0 auto;
+}
+
+.passport-stamps {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin-bottom: 0.5rem;
+}
+
+.copyright {
+  font-size: 0.8rem;
+  color: #475569;
+  margin: 0;
+}
+
+/* DIALOG INCORONAZIONE */
+.coronation-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1200;
+}
+
+.coronation-modal {
+  max-width: 460px;
+  width: 100%;
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  border: 3px solid #f59e0b;
+  border-radius: 24px;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.35);
+}
+
+.crown-icon {
+  font-size: 3.2rem;
+  margin-bottom: 0.4rem;
+}
+
+.coronation-badge {
+  display: inline-block;
+  background: #fef08a;
+  color: #854d0e;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  margin-bottom: 0.5rem;
+}
+
+.coronation-title {
+  margin: 0 0 0.75rem 0;
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+
+.winner-name {
+  margin: 0 0 0.75rem 0;
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: #b45309;
+}
+
+.winner-stats {
+  margin: 0 0 1.5rem 0;
+  font-size: 0.95rem;
+  color: #334155;
+}
+
+.btn-coronation-close {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  border: none;
+  padding: 0.8rem 1.4rem;
+  border-radius: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.invalid-votes-row {
+  background-color: #fef2f2;
+}
+
+.row-vote-error {
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.readonly-banner {
+  margin-top: 0.85rem;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+}

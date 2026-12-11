@@ -1,0 +1,228 @@
+<div class="championship-wrapper">
+  <!-- HEADER & BARRA GIORNATE -->
+  <header class="top-bar-section">
+    <div class="top-nav-row">
+      <a routerLink="/" class="back-home-link">← Home</a>
+      <h1 class="page-title">🏆 Campiondaggio x Viaggio PensioAntaLaureistico 2027</h1>
+      @if (isAllMatchesConfirmed() && winner()) {
+        <button type="button" class="btn-crown" (click)="openCoronation()">
+          👑 Incoronazione
+        </button>
+      }
+    </div>
+
+    <nav class="rounds-bar" aria-label="Selezione giornate">
+      <button
+        type="button"
+        class="round-step-btn"
+        [disabled]="(state()?.currentRound ?? 1) <= 1"
+        (click)="goToRound((state()?.currentRound ?? 1) - 1)"
+      >
+        ◀ Prec
+      </button>
+
+      <div class="rounds-pills">
+        @for (r of roundsArray(); track r) {
+          <button
+            type="button"
+            class="round-pill"
+            [class.active]="state()?.currentRound === r"
+            (click)="goToRound(r)"
+          >
+            Giornata {{ r }}
+          </button>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="round-step-btn"
+        [disabled]="(state()?.currentRound ?? 1) >= totalRounds()"
+        (click)="goToRound((state()?.currentRound ?? 1) + 1)"
+      >
+        Succ ▶
+      </button>
+    </nav>
+
+    <div class="round-summary">
+      <span>
+        Giornata <strong>{{ state()?.currentRound ?? 1 }}</strong> di <strong>{{ totalRounds() }}</strong> (Solo andata)
+      </span>
+      <span>•</span>
+      <span>Votanti configurati: <strong>{{ state()?.participantsCount ?? 0 }}</strong></span>
+      @if (winner()) {
+        <span>•</span>
+        <span>
+          Vacanza in testa: <strong>{{ winner()?.teamName }}</strong> ({{ winner()?.points }} pt)
+        </span>
+      }
+    </div>
+
+    @if (isReadOnly()) {
+      <div class="readonly-banner">
+        🔒 Campionato concluso: tutte le gare di ogni giornata sono in sola lettura.
+      </div>
+    }
+  </header>
+
+  <!-- SFIDE DELLA GIORNATA -->
+  <section class="card-section" aria-label="Sfide della giornata">
+    <h2 class="section-heading">⚔️ Sfide — Giornata {{ state()?.currentRound ?? 1 }}</h2>
+
+    <div class="table-responsive">
+      <table class="data-table matches-table">
+        <thead>
+          <tr>
+            <th>squadra 1</th>
+            <th>squadra 2</th>
+            <th>punteggioSquadra 1</th>
+            <th>punteggioSquadra 2</th>
+            <th>conferma</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (match of matches(); track match.id) {
+            <tr
+              [class.confirmed-row]="match.confirmed"
+              [class.invalid-votes-row]="isMatchVotesExceeded(match.id)"
+            >
+              <td class="team-cell">{{ getTeamName(match.team1Id) }}</td>
+              <td class="team-cell">{{ getTeamName(match.team2Id) }}</td>
+              <td class="score-cell">
+                <input
+                  type="number"
+                  min="0"
+                  [max]="maxVotesPerMatch()"
+                  [readonly]="isReadOnly()"
+                  [disabled]="isReadOnly()"
+                  class="score-input"
+                  [ngModel]="getDraftScore(match.id, 's1')"
+                  (ngModelChange)="setDraftScore(match.id, 's1', $event)"
+                  aria-label="Punteggio squadra 1"
+                />
+              </td>
+              <td class="score-cell">
+                <input
+                  type="number"
+                  min="0"
+                  [max]="maxVotesPerMatch()"
+                  [readonly]="isReadOnly()"
+                  [disabled]="isReadOnly()"
+                  class="score-input"
+                  [ngModel]="getDraftScore(match.id, 's2')"
+                  (ngModelChange)="setDraftScore(match.id, 's2', $event)"
+                  aria-label="Punteggio squadra 2"
+                />
+              </td>
+              <td class="action-cell">
+                <button
+                  type="button"
+                  class="btn-confirm-match"
+                  [disabled]="!canConfirmMatch(match)"
+                  (click)="onConfirmMatch(match)"
+                >
+                  {{ isReadOnly() ? '🔒 Bloccata' : (match.confirmed ? '✓ Aggiorna' : 'Conferma') }}
+                </button>
+                @if (!isReadOnly() && isMatchVotesExceeded(match.id)) {
+                  <div class="row-vote-error">
+                    Totale {{ getMatchVotesTotal(match.id) }}/{{ maxVotesPerMatch() }} (max {{ maxVotesPerMatch() }})
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- CLASSIFICA IN BASSO -->
+  <section class="card-section" aria-label="Classifica campionato">
+    <div class="standings-header-row">
+      <h2 class="section-heading">📊 Classifica — Fino alla Giornata {{ state()?.currentRound ?? 1 }}</h2>
+      <div class="legend-badges">
+        <span class="legend-item gold-badge">🥇 1° posto (Oro)</span>
+        <span class="legend-item red-badge">❌ Eliminata matematicamente</span>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="data-table standings-table">
+        <thead>
+          <tr>
+            <th>pos</th>
+            <th>nome squadra</th>
+            <th>punti</th>
+            <th>gare effettuate</th>
+            <th>vittorie</th>
+            <th>pareggi</th>
+            <th>sconfitte</th>
+            <th>voti a favore</th>
+            <th>voti contro</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of standings(); track row.teamId) {
+            <tr
+              [class.row-leader]="row.isLeader"
+              [class.row-eliminated]="row.isEliminated && !row.isLeader"
+            >
+              <td class="pos-cell">{{ row.position }}</td>
+              <td class="team-cell">
+                {{ row.teamName }}
+                @if (row.isLeader) {
+                  <span class="tag-pill tag-gold">1°</span>
+                } @else if (row.isEliminated) {
+                  <span class="tag-pill tag-red">Eliminata</span>
+                }
+              </td>
+              <td class="points-cell">{{ row.points }}</td>
+              <td>{{ row.played }}</td>
+              <td>{{ row.wins }}</td>
+              <td>{{ row.draws }}</td>
+              <td>{{ row.losses }}</td>
+              <td>{{ row.votesFor }}</td>
+              <td>{{ row.votesAgainst }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- STESSO FOOTER DELLA HOME -->
+  <footer class="vacation-footer">
+    <div class="passport-stamps">
+      <span>🛂 Visto: Approvato</span>
+      <span>•</span>
+      <span>🐚 Club dei Paguri</span>
+      <span>•</span>
+      <span>🍹 All-Inclusive</span>
+    </div>
+    <p class="copyright">
+      © {{ currentYear }} Comitato Organizzatore PensioAntaLaureistico. Tutti i diritti riservati (anche quelli sulla sdraio in prima fila).
+    </p>
+  </footer>
+
+  <!-- DIALOG DI INCORONAZIONE -->
+  @if (coronationOpen() && winner()) {
+    <div class="coronation-backdrop" role="dialog" aria-modal="true" aria-labelledby="coronation-title">
+      <div class="coronation-modal">
+        <div class="crown-icon">👑🏖️</div>
+        <span class="coronation-badge">VERDETTO DEL GUSCIO</span>
+        <h2 id="coronation-title" class="coronation-title">Vacanza Vincitrice Incoronata!</h2>
+        <p class="winner-name">{{ winner()?.teamName }}</p>
+        <p class="winner-stats">
+          Chiusa con <strong>{{ winner()?.points }} punti</strong>,
+          <strong>{{ winner()?.wins }} vittorie</strong> e
+          <strong>{{ winner()?.votesFor }} voti a favore</strong>.
+        </p>
+        <div class="coronation-actions">
+          <button type="button" class="btn-coronation-close" (click)="closeCoronation()">
+            Chiudi e guarda la classifica
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</div>

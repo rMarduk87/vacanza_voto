@@ -1,0 +1,97 @@
+<div class="vacation-wrapper">
+  <!-- Decorazioni fluttuanti a tema mare/viaggio -->
+  <div class="bg-decoration top-left">🌴</div>
+  <div class="bg-decoration top-right">☀️</div>
+  <div class="bg-decoration bottom-left">🐚</div>
+  <div class="bg-decoration bottom-right">🦀</div>
+
+  <!-- HEADER: Titolo, Sottotitolo e Immagine -->
+  <header class="hero-header">
+    <div class="badge">EDIZIONE SPECIALE 2027</div>
+    <h1 class="main-title">Campiondaggio per il Viaggio PensioAntaLaureistico 2027</h1>
+    <p class="subtitle">
+      "Perchè il sondaggio Whatsapp è per merluzzi, questa app è per paguri"
+    </p>
+
+    <div class="hero-image-container">
+      <img 
+        src="assets/imgs/background.jpeg" 
+        alt="Destinazione Viaggio PensioAntaLaureistico 2027" 
+        class="hero-image"
+      />
+      <div class="image-tag" [class.image-tag-winner]="isCompletedWithWinner()">
+        {{ destinationTag() }}
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN: Pulsanti centrali -->
+  <main class="action-center">
+    <div class="button-group">
+      <button 
+        type="button" 
+        class="btn btn-start" 
+        (click)="onStart()">
+        <span class="btn-icon">🏖️</span>
+        <span>Inizia</span>
+      </button>
+
+      <button 
+        type="button" 
+        class="btn btn-continue" 
+        [disabled]="!canContinue()"
+        [title]="canContinue() ? 'Riprendi il torneo salvato' : 'Nessun campionato in corso'"
+        (click)="onContinue()">
+        <span class="btn-icon">🧭</span>
+        <span>Continua</span>
+      </button>
+    </div>
+
+    @if (!canContinue()) {
+      <p class="helper-text">Nessun campionato salvato nel guscio. Clicca su "Inizia" per partire!</p>
+    }
+  </main>
+
+  <!-- FOOTER: Copyright e dettagli viaggio -->
+  <footer class="vacation-footer">
+    <div class="passport-stamps">
+      <span>🛂 Visto: Approvato</span>
+      <span>•</span>
+      <span>🐚 Club dei Paguri</span>
+      <span>•</span>
+      <span>🍹 All-Inclusive</span>
+    </div>
+    <p class="copyright">
+      © {{ currentYear }} Comitato Organizzatore PensioAntaLaureistico. Tutti i diritti riservati (anche quelli sulla sdraio in prima fila).
+    </p>
+  </footer>
+</div>
+@if (isSetupOpen()) {
+    <app-setup-dialog
+      (closed)="onCloseSetup()"
+      (championshipReady)="onChampionshipReady()"
+    />
+  }
+
+  @if (isResumePromptOpen()) {
+    <div class="prompt-backdrop" role="dialog" aria-modal="true" aria-labelledby="resume-prompt-title">
+      <div class="prompt-modal">
+        <span class="prompt-badge">🧭 CAMPIONATO GIÀ AVVIATO</span>
+        <h2 id="resume-prompt-title" class="prompt-title">Esiste già una gara in corso</h2>
+        <p class="prompt-text">
+          Vuoi resettare tutto e ripartire da un nuovo setup oppure andare direttamente alla pagina del campionato?
+        </p>
+        <div class="prompt-actions">
+          <button type="button" class="btn-prompt-reset" (click)="onResetAndStartNew()">
+            🔄 Resetta e inizia nuovo
+          </button>
+          <button type="button" class="btn-prompt-go" (click)="onGoToExistingChampionship()">
+            🏆 Vai al campionato
+          </button>
+          <button type="button" class="btn-prompt-cancel" (click)="onCloseResumePrompt()">
+            Annulla
+          </button>
+        </div>
+      </div>
+    </div>
+  }
