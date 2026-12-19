@@ -10,7 +10,9 @@ export class AudioService implements OnDestroy {
 
   private bgAudio: HTMLAudioElement | null = null;
   private victoryAudio: HTMLAudioElement | null = null;
+  private takeoffAudio: HTMLAudioElement | null = null;
   private unlockListenerAttached = false;
+  private shouldResumeBgAfterTakeoff = false;
 
   public readonly isMuted = signal<boolean>(false);
 
@@ -19,6 +21,10 @@ export class AudioService implements OnDestroy {
     if (!this.isMuted()) {
       void this.tryPlayBackground();
     }
+  };
+
+  private readonly handleTakeoffEnded = (): void => {
+    this.resumeBackgroundAfterTakeoff();
   };
 
   constructor() {
@@ -33,6 +39,12 @@ export class AudioService implements OnDestroy {
     this.victoryAudio.loop = false;
     this.victoryAudio.volume = 0.85;
     this.victoryAudio.preload = 'auto';
+
+    this.takeoffAudio = new Audio('assets/sounds/airplane.mp3');
+    this.takeoffAudio.loop = false;
+    this.takeoffAudio.volume = 0.85;
+    this.takeoffAudio.preload = 'auto';
+    this.takeoffAudio.addEventListener('ended', this.handleTakeoffEnded);
   }
 
   public startBackgroundMusic(): void {
@@ -46,24 +58,57 @@ export class AudioService implements OnDestroy {
     try {
       await this.bgAudio.play();
     } catch {
-      // Autoplay bloccato dal browser in attesa della prima interazione utente
       this.attachUnlockListener();
+    }
+  }
+
+  public playTakeoffSound(): void {
+    if (!this.isBrowser || !this.takeoffAudio || this.isMuted()) return;
+
+    if (this.bgAudio && !this.bgAudio.paused) {
+      this.shouldResumeBgAfterTakeoff = true;
+      this.bgAudio.pause();
+    }
+
+    this.takeoffAudio.pause();
+    this.takeoffAudio.currentTime = 0;
+
+    void this.takeoffAudio.play().catch((err) => {
+      console.warn('[AudioService] Impossibile riprodurre airplane.mp3:', err);
+      this.resumeBackgroundAfterTakeoff();
+    });
+  }
+
+  public stopTakeoffSound(): void {
+    if (!this.isBrowser) return;
+
+    if (this.takeoffAudio) {
+      this.takeoffAudio.pause();
+      this.takeoffAudio.currentTime = 0;
+    }
+
+    this.resumeBackgroundAfterTakeoff();
+  }
+
+  private resumeBackgroundAfterTakeoff(): void {
+    if (!this.shouldResumeBgAfterTakeoff) return;
+    this.shouldResumeBgAfterTakeoff = false;
+    if (!this.isMuted()) {
+      void this.tryPlayBackground();
     }
   }
 
   public playVictoryFanfare(): void {
     if (!this.isBrowser || !this.victoryAudio) return;
 
-    // Mette in pausa il sottofondo durante la fanfara di vittoria
+    this.shouldResumeBgAfterTakeoff = false;
     if (this.bgAudio && !this.bgAudio.paused) {
       this.bgAudio.pause();
     }
 
     this.victoryAudio.currentTime = 0;
     if (!this.isMuted()) {
-      void this.victoryAudio.play().catch(() => {
-        // Ignora eventuali blocchi se non c'è stata interazione
-      });
+      void this.victoryAudio.play().catch(() => {});
     }
   }
 
@@ -86,13 +131,21 @@ export class AudioService implements OnDestroy {
 
     if (this.bgAudio) {
       this.bgAudio.muted = nextMuted;
-      if (!nextMuted && this.bgAudio.paused) {
+      if (!nextMuted && this.bgAudio.paused && !this.shouldResumeBgAfterTakeoff) {
         void this.tryPlayBackground();
       }
     }
 
     if (this.victoryAudio) {
       this.victoryAudio.muted = nextMuted;
+    }
+
+    if (this.takeoffAudio) {
+      this.takeoffAudio.muted = nextMuted;
+      if (nextMuted) {
+        this.takeoffAudio.pause();
+        this.takeoffAudio.currentTime = 0;
+      }
     }
   }
 
@@ -112,7 +165,9 @@ export class AudioService implements OnDestroy {
 
   ngOnDestroy(): void {
     this.detachUnlockListener();
+    this.takeoffAudio?.removeEventListener('ended', this.handleTakeoffEnded);
     this.bgAudio?.pause();
     this.victoryAudio?.pause();
+    this.takeoffAudio?.pause();
   }
 }

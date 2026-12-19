@@ -27,8 +27,10 @@
             type="button"
             class="round-pill"
             [class.active]="state()?.currentRound === r"
+            [attr.data-status]="getRoundCompletion(r)"
             (click)="goToRound(r)"
           >
+            <span class="round-dot" aria-hidden="true"></span>
             Giornata {{ r }}
           </button>
         }
@@ -91,6 +93,7 @@
               <td class="score-cell">
                 <input
                   type="number"
+                  inputmode="numeric"
                   min="0"
                   [max]="maxVotesPerMatch()"
                   [readonly]="isReadOnly()"
@@ -104,6 +107,7 @@
               <td class="score-cell">
                 <input
                   type="number"
+                  inputmode="numeric"
                   min="0"
                   [max]="maxVotesPerMatch()"
                   [readonly]="isReadOnly()"
@@ -115,14 +119,25 @@
                 />
               </td>
               <td class="action-cell">
-                <button
-                  type="button"
-                  class="btn-confirm-match"
-                  [disabled]="!canConfirmMatch(match)"
-                  (click)="onConfirmMatch(match)"
-                >
-                  {{ isReadOnly() ? '🔒 Bloccata' : (match.confirmed ? '✓ Aggiorna' : 'Conferma') }}
-                </button>
+                <div class="action-stack">
+                  <button
+                    type="button"
+                    class="btn-confirm-match"
+                    [disabled]="!canConfirmMatch(match)"
+                    (click)="onConfirmMatch(match)"
+                  >
+                    {{ isReadOnly() ? '🔒 Bloccata' : (match.confirmed ? '✓ Aggiorna' : 'Conferma') }}
+                  </button>
+                  @if (!isReadOnly()) {
+                    <span
+                      class="vote-pill num"
+                      [class.vote-pill-over]="isMatchVotesExceeded(match.id)"
+                      [class.vote-pill-full]="!isMatchVotesExceeded(match.id) && getMatchVotesTotal(match.id) === maxVotesPerMatch()"
+                    >
+                      {{ getMatchVotesTotal(match.id) }}/{{ maxVotesPerMatch() }} voti
+                    </span>
+                  }
+                </div>
                 @if (!isReadOnly() && isMatchVotesExceeded(match.id)) {
                   <div class="row-vote-error">
                     Totale {{ getMatchVotesTotal(match.id) }}/{{ maxVotesPerMatch() }} (max {{ maxVotesPerMatch() }})
@@ -218,10 +233,18 @@
           <strong>{{ winner()?.votesFor }} voti a favore</strong>.
         </p>
         <div class="coronation-actions">
-          <button type="button" class="btn-coronation-close" (click)="closeCoronation()">
-            Chiudi e guarda la classifica
-          </button>
-        </div>
+  <button
+    type="button"
+    class="btn-coronation-copy"
+    [class.is-copied]="copiedVerdict()"
+    (click)="copyCoronationVerdict()"
+  >
+    {{ copiedVerdict() ? '✓ Verdetto copiato' : '📋 Copia verdetto' }}
+  </button>
+  <button type="button" class="btn-coronation-close" (click)="closeCoronation()">
+    Chiudi e guarda la classifica
+  </button>
+</div>
       </div>
     </div>
   }

@@ -18,7 +18,14 @@ export class TournamentService {
   private tournamentState = signal<TournamentState | null>(this.loadFromStorage());
 
   public readonly state = this.tournamentState.asReadonly();
-  public readonly hasActiveTournament = computed(() => this.tournamentState() !== null);
+  public readonly hasActiveTournament = computed(() => {
+    const current = this.tournamentState();
+    return Boolean(
+      current &&
+      (current.status === 'in_progress' || current.status === 'completed') &&
+      current.matches.length > 0
+    );
+  });
 
   public readonly totalRounds = computed(() => {
     const s = this.tournamentState();

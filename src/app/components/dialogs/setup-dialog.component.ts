@@ -28,9 +28,20 @@ export class SetupDialogComponent implements OnInit {
 
   ngOnInit(): void {
     const current = this.tournamentService.initDraftSetup();
-    this.participantsInput.set(current.participantsCount);
-    if (current.participantsConfirmed) {
-      this.participantsFeedback.set(`Partecipanti confermati: ${current.participantsCount}`);
+    const rawCount = Number(current?.participantsCount ?? 2);
+    const safeCount = Number.isFinite(rawCount) && rawCount >= 1 ? Math.floor(rawCount) : 2;
+
+    this.participantsInput.set(safeCount);
+    this.editingId.set(null);
+    this.editingName.set('');
+    this.formError.set('');
+
+    // Se il draft ha già un numero valido ma non confermato dopo un reset, riallinea il flag
+    // solo se il tuo servizio lo prevede; altrimenti lascialo esplicito con il pulsante Conferma.
+    if (current?.participantsConfirmed) {
+      this.participantsFeedback.set(`Partecipanti confermati: ${safeCount}`);
+    } else {
+      this.participantsFeedback.set('');
     }
   }
 
@@ -58,9 +69,11 @@ export class SetupDialogComponent implements OnInit {
     this.formError.set('');
   }
 
-  onParticipantsChange(value: number): void {
-    this.participantsInput.set(value);
-    this.tournamentService.setParticipantsCount(value, false);
+  onParticipantsChange(value: number | string): void {
+    const parsed = Number(value);
+    const safeValue = Number.isFinite(parsed) ? parsed : 0;
+    this.participantsInput.set(safeValue);
+    this.tournamentService.setParticipantsCount(safeValue, false);
     this.participantsFeedback.set('');
   }
 

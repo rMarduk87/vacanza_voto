@@ -1,8 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TournamentService } from '../../services/tournament-service';
 import { SetupDialogComponent } from '../../components/dialogs/setup-dialog.component';
+import { AudioService } from '../../services/audio-service';
 
 
 @Component({
@@ -12,51 +13,51 @@ import { SetupDialogComponent } from '../../components/dialogs/setup-dialog.comp
   templateUrl: './home.component.html',
   styleUrls: ['./home.component.scss']
 })
-export class HomeComponent {
+export class HomeComponent implements OnDestroy {
   private readonly tournamentService = inject(TournamentService);
   private readonly router = inject(Router);
 
   public readonly state = this.tournamentService.state;
-  public readonly canContinue = this.tournamentService.hasActiveTournament;
   public readonly winner = this.tournamentService.winner;
-  public readonly currentYear = new Date().getFullYear();
+  public readonly currentYear = new Date().getFullYear() + 1;
+
   public readonly isSetupOpen = signal<boolean>(false);
   public readonly isResumePromptOpen = signal<boolean>(false);
+  public readonly isPlaneTakingOff = signal<boolean>(false);
+
+  private takeoffTimeout: ReturnType<typeof setTimeout> | null = null;
 
   public readonly isCompletedWithWinner = computed(() => {
-    return this.state()?.status === 'completed' && Boolean(this.winner());
+    const s = this.state();
+    return Boolean(s && s.status === 'completed' && this.winner());
+  });
+
+  public readonly canContinue = computed(() => {
+    const s = this.state();
+    return Boolean(s && s.vacations.length >= 2 && s.matches.length > 0);
   });
 
   public readonly destinationTag = computed(() => {
-    const w = this.winner();
-    if (this.isCompletedWithWinner() && w) {
-      return `✈️ Destinazione: ${w.teamName}`;
+    const s = this.state();
+    if (!s || s.vacations.length === 0) return '📍 Destinazione da definire';
+    if (s.status === 'completed' && this.winner()) {
+      return `✈️ Destinazione: ${this.winner()!.teamName}`;
     }
-    return '✈️ Destinazione: Ignota';
+    return `🗺️ ${s.vacations.length} mete in gara`;
   });
+  audioService: AudioService = inject(AudioService);
 
   onStart(): void {
-    const current = this.state();
-    if (current && (current.status === 'in_progress' || current.status === 'completed')) {
+    if (this.canContinue()) {
       this.isResumePromptOpen.set(true);
       return;
     }
     this.isSetupOpen.set(true);
   }
 
-  onResetAndStartNew(): void {
-    this.isResumePromptOpen.set(false);
-    this.tournamentService.resetTournamentDraft();
-    this.isSetupOpen.set(true);
-  }
-
-  onGoToExistingChampionship(): void {
-    this.isResumePromptOpen.set(false);
+  onContinue(): void {
+    if (!this.canContinue()) return;
     this.router.navigate(['/campionato']);
-  }
-
-  onCloseResumePrompt(): void {
-    this.isResumePromptOpen.set(false);
   }
 
   onCloseSetup(): void {
@@ -68,8 +69,40 @@ export class HomeComponent {
     this.router.navigate(['/campionato']);
   }
 
-  onContinue(): void {
-    if (!this.canContinue()) return;
+  onCloseResumePrompt(): void {
+    this.isResumePromptOpen.set(false);
+  }
+
+  onResetAndStartNew(): void {
+    this.tournamentService.resetTournamentDraft();
+    this.isResumePromptOpen.set(false);
+    this.isSetupOpen.set(true);
+  }
+
+  onGoToExistingChampionship(): void {
+    this.isResumePromptOpen.set(false);
     this.router.navigate(['/campionato']);
+  }
+
+  onBoardingPassTakeoff(): void {
+  if (this.isPlaneTakingOff()) return;
+  this.isPlaneTakingOff.set(true);
+  this.audioService.playTakeoffSound();
+
+  if (this.takeoffTimeout) {
+    clearTimeout(this.takeoffTimeout);
+  }
+
+  this.takeoffTimeout = setTimeout(() => {
+    this.isPlaneTakingOff.set(false);
+    this.takeoffTimeout = null;
+  }, 1800);
+}
+
+  ngOnDestroy(): void {
+    if (this.takeoffTimeout) {
+      clearTimeout(this.takeoffTimeout);
+      this.takeoffTimeout = null;
+    }
   }
 }

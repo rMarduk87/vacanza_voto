@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -31,7 +31,9 @@ export class CampionatoComponent implements OnInit {
 
   public readonly currentYear = new Date().getFullYear();
   public readonly coronationOpen = signal<boolean>(false);
+  public readonly copiedVerdict = signal<boolean>(false);
   private hasShownAutoCoronation = false;
+  private copyFeedbackTimeout: ReturnType<typeof setTimeout> | null = null;
 
   public draftScores = signal<Record<string, { s1: number | null; s2: number | null }>>({});
 
@@ -47,6 +49,31 @@ export class CampionatoComponent implements OnInit {
     }
     return map;
   });
+
+  constructor() {
+    effect(() => {
+      const roundMatches = this.matches();
+      const prevDraft = untracked(() => this.draftScores());
+      const nextDraft: Record<string, { s1: number | null; s2: number | null }> = {};
+
+      for (const m of roundMatches) {
+        const existing = prevDraft[m.id];
+        const savedS1 = typeof m.score1 === 'number' && !Number.isNaN(m.score1) ? m.score1 : null;
+        const savedS2 = typeof m.score2 === 'number' && !Number.isNaN(m.score2) ? m.score2 : null;
+
+        if (m.confirmed) {
+          nextDraft[m.id] = { s1: savedS1, s2: savedS2 };
+        } else {
+          nextDraft[m.id] = {
+            s1: existing?.s1 !== undefined ? existing.s1 : savedS1,
+            s2: existing?.s2 !== undefined ? existing.s2 : savedS2
+          };
+        }
+      }
+
+      this.draftScores.set(nextDraft);
+    }, { allowSignalWrites: true });
+  }
 
   ngOnInit(): void {
     const s = this.state();
@@ -64,13 +91,24 @@ export class CampionatoComponent implements OnInit {
 
   private syncDraftScoresForCurrentRound(): void {
     const roundMatches = this.matches();
+    const prevDraft = untracked(() => this.draftScores());
     const nextDraft: Record<string, { s1: number | null; s2: number | null }> = {};
+
     for (const m of roundMatches) {
-      nextDraft[m.id] = {
-        s1: m.score1,
-        s2: m.score2
-      };
+      const existing = prevDraft[m.id];
+      const savedS1 = typeof m.score1 === 'number' && !Number.isNaN(m.score1) ? m.score1 : null;
+      const savedS2 = typeof m.score2 === 'number' && !Number.isNaN(m.score2) ? m.score2 : null;
+
+      if (m.confirmed) {
+        nextDraft[m.id] = { s1: savedS1, s2: savedS2 };
+      } else {
+        nextDraft[m.id] = {
+          s1: existing?.s1 !== undefined ? existing.s1 : savedS1,
+          s2: existing?.s2 !== undefined ? existing.s2 : savedS2
+        };
+      }
     }
+
     this.draftScores.set(nextDraft);
   }
 
@@ -78,16 +116,32 @@ export class CampionatoComponent implements OnInit {
     return this.vacationNameMap().get(id) ?? 'Vacanza';
   }
 
+  getRoundCompletion(round: number): 'none' | 'partial' | 'complete' {
+    const roundMatches = (this.state()?.matches ?? []).filter(m => m.round === round);
+    if (roundMatches.length === 0) return 'none';
+    const confirmedCount = roundMatches.filter(m => m.confirmed).length;
+    if (confirmedCount === 0) return 'none';
+    if (confirmedCount === roundMatches.length) return 'complete';
+    return 'partial';
+  }
+
   getDraftScore(matchId: string, side: 's1' | 's2'): number | null {
     return this.draftScores()[matchId]?.[side] ?? null;
   }
 
-  setDraftScore(matchId: string, side: 's1' | 's2', value: number | null): void {
+  setDraftScore(matchId: string, side: 's1' | 's2', value: number | string | null): void {
+    const parsed =
+      value === null || value === ''
+        ? null
+        : Number.isNaN(Number(value))
+          ? null
+          : Number(value);
+
     this.draftScores.update(prev => ({
       ...prev,
       [matchId]: {
-        s1: side === 's1' ? value : (prev[matchId]?.s1 ?? null),
-        s2: side === 's2' ? value : (prev[matchId]?.s2 ?? null)
+        s1: side === 's1' ? parsed : (prev[matchId]?.s1 ?? null),
+        s2: side === 's2' ? parsed : (prev[matchId]?.s2 ?? null)
       }
     }));
   }
@@ -136,6 +190,66 @@ export class CampionatoComponent implements OnInit {
 
   closeCoronation(): void {
     this.coronationOpen.set(false);
+    this.copiedVerdict.set(false);
+    if (this.copyFeedbackTimeout) {
+      clearTimeout(this.copyFeedbackTimeout);
+      this.copyFeedbackTimeout = null;
+    }
     this.audioService.stopVictoryAndResumeBackground();
+  }
+
+  private triggerCopiedFeedback(): void {
+    this.copiedVerdict.set(true);
+    if (this.copyFeedbackTimeout) {
+      clearTimeout(this.copyFeedbackTimeout);
+    }
+    this.copyFeedbackTimeout = setTimeout(() => {
+      this.copiedVerdict.set(false);
+      this.copyFeedbackTimeout = null;
+    }, 2500);
+  }
+
+  private fallbackCopyText(text: string): boolean {
+    if (typeof document === 'undefined') return false;
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    document.body.removeChild(textarea);
+    return ok;
+  }
+
+  copyCoronationVerdict(): void {
+    const champ = this.winner();
+    if (!champ) return;
+
+    const text =
+      `🏆 Campiondaggio ${this.currentYear} — Tratta FRL → ${champ.teamName} ` +
+      `(${champ.points} pt, ${champ.wins} V, ${champ.votesFor} voti a favore).`;
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard
+        .writeText(text)
+        .then(() => this.triggerCopiedFeedback())
+        .catch(() => {
+          if (this.fallbackCopyText(text)) {
+            this.triggerCopiedFeedback();
+          }
+        });
+      return;
+    }
+
+    if (this.fallbackCopyText(text)) {
+      this.triggerCopiedFeedback();
+    }
   }
 }

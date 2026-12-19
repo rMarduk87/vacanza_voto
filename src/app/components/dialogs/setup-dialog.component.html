@@ -95,6 +95,15 @@
 
     <!-- 3. Pulsante di conferma finale in fondo -->
     <div class="dialog-footer">
+      @if (!canSubmitChampionship()) {
+        <p class="error-msg">
+          @if (!state()?.participantsConfirmed) {
+            Conferma prima il numero di partecipanti con il pulsante "Conferma".
+          } @else {
+            Inserisci almeno 2 vacanze per avviare il campionato.
+          }
+        </p>
+      }
       <button
         type="button"
         class="btn-primary-confirm"

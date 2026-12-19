@@ -1,8 +1,8 @@
 :host {
   display: block;
   min-height: 100vh;
-  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  color: #0f172a;
+  font-family: var(--font-body, 'Inter', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif);
+  color: var(--ink, #0f172a);
 }
 
 .championship-wrapper {
@@ -20,11 +20,13 @@
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  background: rgba(255, 255, 255, 0.92);
-  border-radius: 18px;
+  background: var(--surface, rgba(255, 255, 255, 0.92));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: var(--radius-lg, 18px);
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1);
-  border: 1px solid #e2e8f0;
+  box-shadow: var(--shadow-card, 0 10px 25px rgba(15, 23, 42, 0.1));
+  border: 1px solid var(--border-subtle, #e2e8f0);
   box-sizing: border-box;
 }
 
@@ -44,10 +46,17 @@
   background: #e0f2fe;
   padding: 0.45rem 0.85rem;
   border-radius: 10px;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    background: #bae6fd;
+    transform: translateY(-1px);
+  }
 }
 
 .page-title {
   margin: 0;
+  font-family: var(--font-display, inherit);
   font-size: clamp(1.25rem, 2.5vw, 1.85rem);
   font-weight: 900;
   text-align: center;
@@ -62,6 +71,12 @@
   border-radius: 10px;
   font-weight: 800;
   cursor: pointer;
+  box-shadow: 0 6px 16px -6px rgba(217, 119, 6, 0.55);
+  transition: transform 0.15s ease;
+
+  &:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .rounds-bar {
@@ -85,6 +100,9 @@
 }
 
 .round-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   padding: 0.45rem 0.85rem;
   border-radius: 999px;
   border: 1.5px solid #0284c7;
@@ -94,11 +112,32 @@
   font-size: 0.85rem;
   cursor: pointer;
   transition: all 0.15s ease;
+
+  .round-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #94a3b8;
+    flex-shrink: 0;
+  }
+
+  &[data-status='partial'] .round-dot {
+    background: var(--gold, #d97706);
+  }
+
+  &[data-status='complete'] .round-dot {
+    background: var(--success, #059669);
+  }
 }
 
 .round-pill.active {
   background: #0284c7;
   color: #ffffff;
+  box-shadow: 0 6px 14px -4px rgba(2, 132, 199, 0.45);
+
+  .round-dot {
+    background: #ffffff;
+  }
 }
 
 .round-step-btn {
@@ -139,6 +178,7 @@
 
 .section-heading {
   margin: 0 0 0.85rem 0;
+  font-family: var(--font-display, inherit);
   font-size: 1.15rem;
   font-weight: 800;
 }
@@ -213,6 +253,27 @@
   font-weight: 700;
   border: 1.5px solid #cbd5e1;
   border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+
+  &:focus {
+    outline: none;
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+  }
+
+  &:disabled {
+    background-color: #f1f5f9;
+    color: #475569;
+    cursor: not-allowed;
+  }
+}
+
+.action-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .btn-confirm-match {
@@ -223,12 +284,37 @@
   color: #ffffff;
   font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+
+  &:hover:not(:disabled) {
+    background: #ea580c;
+    transform: translateY(-1px);
+  }
 }
 
 .btn-confirm-match:disabled {
   background: #cbd5e1;
   color: #64748b;
   cursor: not-allowed;
+}
+
+.vote-pill {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: var(--ink-muted, #475569);
+
+  &.vote-pill-full {
+    background: var(--success-soft, #d1fae5);
+    color: var(--success, #059669);
+  }
+
+  &.vote-pill-over {
+    background: var(--danger-soft, #fee2e2);
+    color: var(--danger, #dc2626);
+  }
 }
 
 .confirmed-row {
@@ -240,12 +326,14 @@
   background: linear-gradient(90deg, #fef08a 0%, #fde047 100%);
   color: #422006;
   font-weight: 700;
+  box-shadow: inset 4px 0 0 #d97706;
 }
 
 /* Squadre eliminate matematicamente: ROSSO */
 .standings-table tbody tr.row-eliminated {
   background-color: #fee2e2;
   color: #7f1d1d;
+  opacity: 0.82;
 }
 
 .tag-pill {
@@ -338,6 +426,7 @@
 
 .coronation-title {
   margin: 0 0 0.75rem 0;
+  font-family: var(--font-display, inherit);
   font-size: 1.5rem;
   font-weight: 900;
 }
@@ -386,4 +475,31 @@
   font-size: 0.88rem;
   font-weight: 700;
   text-align: center;
+}
+
+.coronation-actions {
+  display: flex;
+  gap: 0.65rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn-coronation-copy {
+  background: #0f172a;
+  color: #ffffff;
+  border: none;
+  padding: 0.8rem 1.2rem;
+  border-radius: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease;
+
+  &:hover {
+    background: #1e293b;
+    transform: translateY(-1px);
+  }
+
+  &.is-copied {
+    background: #059669;
+  }
 }
