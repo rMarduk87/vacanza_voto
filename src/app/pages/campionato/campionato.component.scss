@@ -503,3 +503,20 @@
     background: #059669;
   }
 }
+
+.resting-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px dashed rgba(15, 23, 42, 0.22);
+  background: rgba(15, 23, 42, 0.04);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+
+.resting-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}

@@ -71,6 +71,13 @@
   <section class="card-section" aria-label="Sfide della giornata">
     <h2 class="section-heading">⚔️ Sfide — Giornata {{ state()?.currentRound ?? 1 }}</h2>
 
+    @if (restingVacation(); as bye) {
+      <div class="resting-banner" role="status">
+        <span class="resting-icon" aria-hidden="true">🛌</span>
+        <span>Riposa in questa giornata: <strong>{{ bye.name }}</strong></span>
+      </div>
+    }
+
     <div class="table-responsive">
       <table class="data-table matches-table">
         <thead>
@@ -138,9 +145,13 @@
                     </span>
                   }
                 </div>
-                @if (!isReadOnly() && isMatchVotesExceeded(match.id)) {
+                @if (!isReadOnly() && !isMatchVotesExact(match.id)) {
                   <div class="row-vote-error">
-                    Totale {{ getMatchVotesTotal(match.id) }}/{{ maxVotesPerMatch() }} (max {{ maxVotesPerMatch() }})
+                    @if (isMatchVotesExceeded(match.id)) {
+                      Troppi voti: {{ getMatchVotesTotal(match.id) }}/{{ maxVotesPerMatch() }} (serve esattamente {{ maxVotesPerMatch() }})
+                    } @else {
+                      Mancano voti: {{ getMatchVotesTotal(match.id) }}/{{ maxVotesPerMatch() }} (serve esattamente {{ maxVotesPerMatch() }})
+                    }
                   </div>
                 }
               </td>
@@ -233,18 +244,18 @@
           <strong>{{ winner()?.votesFor }} voti a favore</strong>.
         </p>
         <div class="coronation-actions">
-  <button
-    type="button"
-    class="btn-coronation-copy"
-    [class.is-copied]="copiedVerdict()"
-    (click)="copyCoronationVerdict()"
-  >
-    {{ copiedVerdict() ? '✓ Verdetto copiato' : '📋 Copia verdetto' }}
-  </button>
-  <button type="button" class="btn-coronation-close" (click)="closeCoronation()">
-    Chiudi e guarda la classifica
-  </button>
-</div>
+          <button
+            type="button"
+            class="btn-coronation-copy"
+            [class.is-copied]="copiedVerdict()"
+            (click)="copyCoronationVerdict()"
+          >
+            {{ copiedVerdict() ? '✓ Verdetto copiato' : '📋 Copia verdetto' }}
+          </button>
+          <button type="button" class="btn-coronation-close" (click)="closeCoronation()">
+            Chiudi e guarda la classifica
+          </button>
+        </div>
       </div>
     </div>
   }

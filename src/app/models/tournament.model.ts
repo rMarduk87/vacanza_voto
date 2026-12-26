@@ -37,3 +37,19 @@ export interface TournamentState {
   matches: MatchItem[];
   currentRound: number;
 }
+
+export interface ByeRoundInfo {
+  round: number; // 1-based, allineato a MatchItem.round
+  vacation: VacationOption;
+}
+
+export interface TournamentState {
+  startedAt: string;
+  status: 'setup' | 'in_progress' | 'completed';
+  participantsCount: number;
+  participantsConfirmed: boolean;
+  vacations: VacationOption[];
+  matches: MatchItem[];
+  currentRound: number;
+  byesByRound?: Record<number, VacationOption>; // opzionale, se vuoi persisterlo
+}

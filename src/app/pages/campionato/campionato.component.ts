@@ -36,6 +36,7 @@ export class CampionatoComponent implements OnInit {
   private copyFeedbackTimeout: ReturnType<typeof setTimeout> | null = null;
 
   public draftScores = signal<Record<string, { s1: number | null; s2: number | null }>>({});
+  public readonly restingVacation = this.tournamentService.currentRoundBye;
 
   public readonly roundsArray = computed(() => {
     const total = this.totalRounds();
@@ -146,30 +147,30 @@ export class CampionatoComponent implements OnInit {
     }));
   }
 
-  getMatchVotesTotal(matchId: string): number {
-    const draft = this.draftScores()[matchId];
-    const v1 = draft?.s1 && draft.s1 > 0 ? Math.floor(draft.s1) : 0;
-    const v2 = draft?.s2 && draft.s2 > 0 ? Math.floor(draft.s2) : 0;
-    return v1 + v2;
+  public getMatchVotesTotal(matchId: string): number {
+    const s1 = Math.max(0, Math.floor(Number(this.getDraftScore(matchId, 's1')) || 0));
+    const s2 = Math.max(0, Math.floor(Number(this.getDraftScore(matchId, 's2')) || 0));
+    return s1 + s2;
   }
 
-  isMatchVotesExceeded(matchId: string): boolean {
+  public isMatchVotesExact(matchId: string): boolean {
+    return this.getMatchVotesTotal(matchId) === this.maxVotesPerMatch();
+  }
+
+  public isMatchVotesExceeded(matchId: string): boolean {
     return this.getMatchVotesTotal(matchId) > this.maxVotesPerMatch();
   }
 
-  canConfirmMatch(match: MatchItem): boolean {
+  public canConfirmMatch(match: MatchItem): boolean {
     if (this.isReadOnly()) return false;
-    const draft = this.draftScores()[match.id];
-    if (!draft || draft.s1 === null || draft.s2 === null) return false;
-    if (draft.s1 < 0 || draft.s2 < 0) return false;
-    return !this.isMatchVotesExceeded(match.id);
+    return this.isMatchVotesExact(match.id);
   }
 
   onConfirmMatch(match: MatchItem): void {
     if (this.isReadOnly()) return;
     const draft = this.draftScores()[match.id];
     if (!draft || draft.s1 === null || draft.s2 === null) return;
-    if (this.isMatchVotesExceeded(match.id)) return;
+    if (!this.isMatchVotesExact(match.id)) return;
 
     const saved = this.tournamentService.confirmMatchScore(match.id, draft.s1, draft.s2);
     if (saved && this.isAllMatchesConfirmed() && !this.hasShownAutoCoronation && this.winner()) {

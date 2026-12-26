@@ -40,6 +40,29 @@ export class TournamentService {
     return s.matches.filter(m => m.round === s.currentRound);
   });
 
+  public readonly currentRoundBye = computed<VacationOption | null>(() => {
+    const s = this.tournamentState();
+    if (!s || s.vacations.length < 2 || s.vacations.length % 2 === 0) {
+      return null;
+    }
+
+    const fromState = s.byesByRound?.[s.currentRound];
+    if (fromState) {
+      return s.vacations.find(v => v.id === fromState.id) ?? fromState;
+    }
+
+    const activeIds = new Set<string>();
+    for (const m of s.matches) {
+      if (m.round === s.currentRound) {
+        activeIds.add(m.team1Id);
+        activeIds.add(m.team2Id);
+      }
+    }
+
+    const resting = s.vacations.filter(v => !activeIds.has(v.id));
+    return resting.length === 1 ? resting[0] : null;
+  });
+
   public readonly isAllMatchesConfirmed = computed(() => {
     const s = this.tournamentState();
     if (!s || s.matches.length === 0) return false;
@@ -53,21 +76,20 @@ export class TournamentService {
     const upToRound = s.currentRound;
     const totalRounds = this.totalRounds();
 
-    const statsMap = new Map<
-      string,
-      {
-        teamId: string;
-        teamName: string;
-        points: number;
-        played: number;
-        wins: number;
-        draws: number;
-        losses: number;
-        votesFor: number;
-        votesAgainst: number;
-        remainingMatches: number;
-      }
-    >();
+    type TeamStats = {
+      teamId: string;
+      teamName: string;
+      points: number;
+      played: number;
+      wins: number;
+      draws: number;
+      losses: number;
+      votesFor: number;
+      votesAgainst: number;
+      remainingMatches: number;
+    };
+
+    const statsMap = new Map<string, TeamStats>();
 
     for (const v of s.vacations) {
       statsMap.set(v.id, {
@@ -84,38 +106,43 @@ export class TournamentService {
       });
     }
 
-    // Calcola statistiche delle gare confermate fino alla giornata corrente
-    for (const m of s.matches) {
-      if (m.round <= upToRound && m.confirmed && m.score1 !== null && m.score2 !== null) {
-        const t1 = statsMap.get(m.team1Id);
-        const t2 = statsMap.get(m.team2Id);
-        if (!t1 || !t2) continue;
+    const confirmedMatches = s.matches.filter(
+      m => m.round <= upToRound && m.confirmed && m.score1 !== null && m.score2 !== null
+    );
 
-        t1.played += 1;
-        t2.played += 1;
-        t1.votesFor += m.score1;
-        t1.votesAgainst += m.score2;
-        t2.votesFor += m.score2;
-        t2.votesAgainst += m.score1;
+    // Statistiche generali fino a upToRound
+    for (const m of confirmedMatches) {
+      const t1 = statsMap.get(m.team1Id);
+      const t2 = statsMap.get(m.team2Id);
+      if (!t1 || !t2) continue;
 
-        if (m.score1 > m.score2) {
-          t1.points += 3;
-          t1.wins += 1;
-          t2.losses += 1;
-        } else if (m.score2 > m.score1) {
-          t2.points += 3;
-          t2.wins += 1;
-          t1.losses += 1;
-        } else {
-          t1.points += 1;
-          t2.points += 1;
-          t1.draws += 1;
-          t2.draws += 1;
-        }
+      const score1 = m.score1!;
+      const score2 = m.score2!;
+
+      t1.played += 1;
+      t2.played += 1;
+      t1.votesFor += score1;
+      t1.votesAgainst += score2;
+      t2.votesFor += score2;
+      t2.votesAgainst += score1;
+
+      if (score1 > score2) {
+        t1.points += 3;
+        t1.wins += 1;
+        t2.losses += 1;
+      } else if (score2 > score1) {
+        t2.points += 3;
+        t2.wins += 1;
+        t1.losses += 1;
+      } else {
+        t1.points += 1;
+        t2.points += 1;
+        t1.draws += 1;
+        t2.draws += 1;
       }
     }
 
-    // Conta quante gare restano da giocare dopo la giornata corrente
+    // Gare residue dopo la giornata corrente
     for (const m of s.matches) {
       if (m.round > upToRound || !m.confirmed) {
         const t1 = statsMap.get(m.team1Id);
@@ -125,14 +152,84 @@ export class TournamentService {
       }
     }
 
-    const sorted = Array.from(statsMap.values()).sort((a, b) => {
-      if (b.points !== a.points) return b.points - a.points;
-      if (b.votesFor !== a.votesFor) return b.votesFor - a.votesFor;
-      const diffA = a.votesFor - a.votesAgainst;
-      const diffB = b.votesFor - b.votesAgainst;
-      if (diffB !== diffA) return diffB - diffA;
-      return a.teamName.localeCompare(b.teamName);
-    });
+    // Raggruppa per punti totali (dal più alto al più basso)
+    const pointsGroups = new Map<number, TeamStats[]>();
+    for (const row of statsMap.values()) {
+      const group = pointsGroups.get(row.points) ?? [];
+      group.push(row);
+      pointsGroups.set(row.points, group);
+    }
+
+    const sortedPoints = Array.from(pointsGroups.keys()).sort((a, b) => b - a);
+
+    // Ordina ogni gruppo con classifica avulsa calcolata sulle sole gare interne al gruppo
+    const sortGroupByMiniTable = (group: TeamStats[]): TeamStats[] => {
+      if (group.length <= 1) return [...group];
+
+      const groupIds = new Set(group.map(item => item.teamId));
+      const miniStats = new Map<
+        string,
+        { points: number; votesFor: number; votesAgainst: number }
+      >();
+
+      for (const item of group) {
+        miniStats.set(item.teamId, { points: 0, votesFor: 0, votesAgainst: 0 });
+      }
+
+      for (const m of confirmedMatches) {
+        if (!groupIds.has(m.team1Id) || !groupIds.has(m.team2Id)) continue;
+
+        const score1 = m.score1!;
+        const score2 = m.score2!;
+        const s1 = miniStats.get(m.team1Id)!;
+        const s2 = miniStats.get(m.team2Id)!;
+
+        s1.votesFor += score1;
+        s1.votesAgainst += score2;
+        s2.votesFor += score2;
+        s2.votesAgainst += score1;
+
+        if (score1 > score2) {
+          s1.points += 3;
+        } else if (score2 > score1) {
+          s2.points += 3;
+        } else {
+          s1.points += 1;
+          s2.points += 1;
+        }
+      }
+
+      return [...group].sort((a, b) => {
+        const ma = miniStats.get(a.teamId)!;
+        const mb = miniStats.get(b.teamId)!;
+
+        // 1. Punti nella classifica avulsa
+        if (mb.points !== ma.points) return mb.points - ma.points;
+
+        // 2. Differenza voti nella classifica avulsa
+        const miniDiffA = ma.votesFor - ma.votesAgainst;
+        const miniDiffB = mb.votesFor - mb.votesAgainst;
+        if (miniDiffB !== miniDiffA) return miniDiffB - miniDiffA;
+
+        // 3. Voti a favore nella classifica avulsa
+        if (mb.votesFor !== ma.votesFor) return mb.votesFor - ma.votesFor;
+
+        // 4. Differenza voti generale
+        const diffA = a.votesFor - a.votesAgainst;
+        const diffB = b.votesFor - b.votesAgainst;
+        if (diffB !== diffA) return diffB - diffA;
+
+        // 5. Voti a favore generali e ordine alfabetico
+        if (b.votesFor !== a.votesFor) return b.votesFor - a.votesFor;
+        return a.teamName.localeCompare(b.teamName);
+      });
+    };
+
+    const sorted: TeamStats[] = [];
+    for (const pts of sortedPoints) {
+      const group = pointsGroups.get(pts) ?? [];
+      sorted.push(...sortGroupByMiniTable(group));
+    }
 
     const leaderPoints = sorted.length > 0 ? sorted[0].points : 0;
     const hasAnyConfirmedMatch = sorted.some(row => row.played > 0);
@@ -140,8 +237,6 @@ export class TournamentService {
 
     return sorted.map((row, index) => {
       const maxPossiblePoints = row.points + row.remainingMatches * 3;
-      // Eliminata se anche vincendo tutte le gare residue non può raggiungere i punti attuali della capolista
-      // (oppure a fine torneo se non è prima)
       const mathematicallyEliminated =
         index > 0 && (maxPossiblePoints < leaderPoints || isFinalRoundDone);
 
@@ -175,18 +270,50 @@ export class TournamentService {
       const saved = localStorage.getItem(this.STORAGE_KEY);
       if (!saved) return null;
       const parsed = JSON.parse(saved) as Partial<TournamentState>;
+      const vacations = Array.isArray(parsed.vacations) ? parsed.vacations : [];
+      const matches = Array.isArray(parsed.matches) ? parsed.matches : [];
+      const byesByRound =
+        parsed.byesByRound ?? this.deriveByesFromMatches(vacations, matches);
+
       return {
         startedAt: parsed.startedAt ?? new Date().toISOString(),
         status: parsed.status ?? 'setup',
         participantsCount: parsed.participantsCount ?? 2,
         participantsConfirmed: Boolean(parsed.participantsConfirmed),
-        vacations: Array.isArray(parsed.vacations) ? parsed.vacations : [],
-        matches: Array.isArray(parsed.matches) ? parsed.matches : [],
-        currentRound: parsed.currentRound ?? 1
+        vacations,
+        matches,
+        currentRound: parsed.currentRound ?? 1,
+        byesByRound
       };
     } catch {
       return null;
     }
+  }
+
+  private deriveByesFromMatches(
+    vacations: VacationOption[],
+    matches: MatchItem[]
+  ): Record<number, VacationOption> {
+    const byes: Record<number, VacationOption> = {};
+    if (vacations.length < 2 || vacations.length % 2 === 0 || matches.length === 0) {
+      return byes;
+    }
+
+    const rounds = Array.from(new Set(matches.map(m => m.round))).sort((a, b) => a - b);
+    for (const round of rounds) {
+      const activeIds = new Set<string>();
+      for (const m of matches) {
+        if (m.round === round) {
+          activeIds.add(m.team1Id);
+          activeIds.add(m.team2Id);
+        }
+      }
+      const resting = vacations.filter(v => !activeIds.has(v.id));
+      if (resting.length === 1) {
+        byes[round] = resting[0];
+      }
+    }
+    return byes;
   }
 
   private persist(next: TournamentState): void {
@@ -207,7 +334,8 @@ export class TournamentService {
       participantsConfirmed: false,
       vacations: [],
       matches: [],
-      currentRound: 1
+      currentRound: 1,
+      byesByRound: {}
     };
     this.persist(draft);
     return draft;
@@ -244,9 +372,22 @@ export class TournamentService {
     const current = this.tournamentState();
     if (!current) return;
 
+    const updatedVacations = current.vacations.map(v =>
+      v.id === id ? { ...v, name: trimmed } : v
+    );
+    const updatedByes = current.byesByRound
+      ? Object.fromEntries(
+          Object.entries(current.byesByRound).map(([round, bye]) => [
+            Number(round),
+            bye.id === id ? { ...bye, name: trimmed } : bye
+          ])
+        )
+      : undefined;
+
     this.persist({
       ...current,
-      vacations: current.vacations.map(v => (v.id === id ? { ...v, name: trimmed } : v))
+      vacations: updatedVacations,
+      byesByRound: updatedByes
     });
   }
 
@@ -266,11 +407,12 @@ export class TournamentService {
       return false;
     }
 
-    const matches = this.generateSingleRoundRobinMatches(current.vacations);
+    const { matches, byesByRound } = this.generateSingleRoundRobinSchedule(current.vacations);
     this.persist({
       ...current,
       status: 'in_progress',
       matches,
+      byesByRound,
       currentRound: 1
     });
     return true;
@@ -294,9 +436,9 @@ export class TournamentService {
 
     const s1 = Math.max(0, Math.floor(Number(score1) || 0));
     const s2 = Math.max(0, Math.floor(Number(score2) || 0));
-    const maxVotes = Math.max(1, current.participantsCount);
+    const expectedVotes = Math.max(1, current.participantsCount);
 
-    if (s1 + s2 > maxVotes) {
+    if (s1 + s2 !== expectedVotes) {
       return false;
     }
 
@@ -306,7 +448,11 @@ export class TournamentService {
         : m
     );
 
-    const allDone = updatedMatches.length > 0 && updatedMatches.every(m => m.confirmed);
+    const allDone =
+      updatedMatches.length > 0 &&
+      updatedMatches.every(
+        m => m.confirmed && m.score1 !== null && m.score2 !== null && m.score1 + m.score2 === expectedVotes
+      );
 
     this.persist({
       ...current,
@@ -324,14 +470,18 @@ export class TournamentService {
       participantsConfirmed: false,
       vacations: [],
       matches: [],
-      currentRound: 1
+      currentRound: 1,
+      byesByRound: {}
     };
     this.persist(freshDraft);
     return freshDraft;
   }
 
-  // Algoritmo round-robin di sola andata (circle method)
-  private generateSingleRoundRobinMatches(vacations: VacationOption[]): MatchItem[] {
+  // Algoritmo round-robin di sola andata (circle method) con tracciamento riposo
+  private generateSingleRoundRobinSchedule(vacations: VacationOption[]): {
+    matches: MatchItem[];
+    byesByRound: Record<number, VacationOption>;
+  } {
     const list: (VacationOption | null)[] = [...vacations];
     if (list.length % 2 !== 0) {
       list.push(null); // Riposo se il numero di vacanze è dispari
@@ -340,7 +490,8 @@ export class TournamentService {
     const numTeams = list.length;
     const roundsCount = numTeams - 1;
     const matchesPerRound = numTeams / 2;
-    const result: MatchItem[] = [];
+    const matches: MatchItem[] = [];
+    const byesByRound: Record<number, VacationOption> = {};
 
     const rotating = [...list];
 
@@ -352,7 +503,7 @@ export class TournamentService {
         const away = rotating[numTeams - 1 - i];
 
         if (home && away) {
-          result.push({
+          matches.push({
             id: `r${roundNumber}-m${i + 1}-${home.id}-${away.id}`,
             round: roundNumber,
             team1Id: home.id,
@@ -361,6 +512,10 @@ export class TournamentService {
             score2: null,
             confirmed: false
           });
+        } else if (home && !away) {
+          byesByRound[roundNumber] = home;
+        } else if (away && !home) {
+          byesByRound[roundNumber] = away;
         }
       }
 
@@ -372,6 +527,6 @@ export class TournamentService {
       rotating.splice(0, rotating.length, fixed, ...rest);
     }
 
-    return result;
+    return { matches, byesByRound };
   }
 }
