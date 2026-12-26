@@ -5,14 +5,22 @@
   color: var(--ink, #0f172a);
 }
 
-.championship-wrapper {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 1.5rem;
-  box-sizing: border-box;
-  background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, #fef3c7 85%, #fde68a 100%);
+.championship-wrapper.wide-layout {
+  max-width: 1680px;
+
+  @media (min-width: 1536px) {
+    .boards-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 20px;
+    }
+
+    .boards-grid > .card-section {
+      min-width: 0;
+      overflow: visible;
+    }
+  }
 }
 
 .top-bar-section,
@@ -519,4 +527,49 @@
 .resting-icon {
   font-size: 1.05rem;
   line-height: 1;
+}
+
+.boards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.championship-wrapper.wide-layout {
+  max-width: 1680px;
+
+  @media (min-width: 1200px) {
+    .boards-grid {
+      display: grid;
+      grid-template-columns: minmax(520px, 1.05fr) minmax(560px, 1fr);
+      align-items: start;
+      gap: 20px;
+    }
+
+    .card-section {
+      min-width: 0; // evita overflow orizzontale nei figli di CSS Grid
+    }
+  }
+}
+
+.btn-wide-toggle {
+  display: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+  background: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &[aria-pressed='true'] {
+    border-color: #0f172a;
+    background: #0f172a;
+    color: #fff;
+  }
+
+  @media (min-width: 1536px) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
 }

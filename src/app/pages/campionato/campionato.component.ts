@@ -38,6 +38,8 @@ export class CampionatoComponent implements OnInit {
   public draftScores = signal<Record<string, { s1: number | null; s2: number | null }>>({});
   public readonly restingVacation = this.tournamentService.currentRoundBye;
 
+  public readonly wideLayout = signal<boolean>(this.loadWideLayoutPreference());
+
   public readonly roundsArray = computed(() => {
     const total = this.totalRounds();
     return Array.from({ length: total }, (_, i) => i + 1);
@@ -50,6 +52,15 @@ export class CampionatoComponent implements OnInit {
     }
     return map;
   });
+
+  private loadWideLayoutPreference(): boolean {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem('campiondaggio_2027_wide_layout') === '1';
+    } catch {
+      return false;
+    }
+  }
 
   constructor() {
     effect(() => {
@@ -251,6 +262,18 @@ export class CampionatoComponent implements OnInit {
 
     if (this.fallbackCopyText(text)) {
       this.triggerCopiedFeedback();
+    }
+  }
+
+  public toggleWideLayout(): void {
+    const next = !this.wideLayout();
+    this.wideLayout.set(next);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem('campiondaggio_2027_wide_layout', next ? '1' : '0');
+      } catch {
+        // Ignora errori di storage in modalità privata
+      }
     }
   }
 }
