@@ -1,0 +1,100 @@
+:root {
+  /* Tipografia */
+  --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Palette Riviera & Passaporto */
+  --sky-1: #e0f2fe;
+  --sky-2: #f0f9ff;
+  --sand-1: #fef3c7;
+  --sand-2: #fffbeb;
+  --ink: #0f172a;
+  --ink-muted: #475569;
+  --ocean: #0284c7;
+  --ocean-dark: #0369a1;
+  --gold: #d97706;
+  --gold-soft: #fef3c7;
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --success: #059669;
+  --success-soft: #d1fae5;
+
+  /* Superfici e bordi */
+  --surface: rgba(255, 255, 255, 0.84);
+  --surface-strong: rgba(255, 255, 255, 0.94);
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --border-accent: rgba(2, 132, 199, 0.22);
+
+  /* Ombre stratificate */
+  --shadow-card: 0 12px 32px -12px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+  --shadow-soft: 0 6px 18px -6px rgba(15, 23, 42, 0.12);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --radius-pill: 999px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background:
+    radial-gradient(900px 500px at 10% -10%, rgba(186, 230, 253, 0.85), transparent 60%),
+    radial-gradient(800px 500px at 92% 0%, rgba(254, 243, 199, 0.9), transparent 60%),
+    linear-gradient(180deg, var(--sky-2) 0%, #f8fafc 48%, var(--sand-2) 100%);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.page-title,
+.section-heading,
+.coronation-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+/* Numeri fissi per tabelle, punteggi e voti */
+.num,
+.score-input,
+.pos-cell,
+.points-cell,
+.standings-table td:not(.team-cell) {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Superficie card unificata per Home e Campionato */
+.glass-card,
+.card-section,
+.top-bar-section {
+  background: var(--surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* Rispetto di chi preferisce meno animazioni */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
