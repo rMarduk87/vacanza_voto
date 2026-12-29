@@ -31,9 +31,10 @@
         ◀ Prec
       </button>
 
-      <div class="rounds-pills">
+      <div class="rounds-pills" #roundsPills>
         @for (r of roundsArray(); track r) {
           <button
+            #roundPill
             type="button"
             class="round-pill"
             [class.active]="state()?.currentRound === r"
@@ -65,7 +66,7 @@
       @if (winner()) {
         <span>•</span>
         <span>
-          Vacanza in testa: <strong>{{ winner()?.teamName }}</strong> ({{ winner()?.points }} pt)
+          Viaggio in testa: <strong>{{ winner()?.teamName }}</strong> ({{ winner()?.points }} pt)
         </span>
       }
     </div>
@@ -77,9 +78,46 @@
     }
   </header>
 
+  <div class="mobile-view-switch" role="tablist" aria-label="Vista mobile campionato">
+    <button
+      type="button"
+      role="tab"
+      class="mobile-tab-btn"
+      [class.active]="mobileView() === 'matches'"
+      [attr.aria-selected]="mobileView() === 'matches'"
+      (click)="setMobileView('matches')"
+    >
+      ⚔️ Sfide ({{ matches().length }})
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="mobile-tab-btn"
+      [class.active]="mobileView() === 'standings'"
+      [attr.aria-selected]="mobileView() === 'standings'"
+      (click)="setMobileView('standings')"
+    >
+      📊 Classifica
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="mobile-tab-btn"
+      [class.active]="mobileView() === 'both'"
+      [attr.aria-selected]="mobileView() === 'both'"
+      (click)="setMobileView('both')"
+    >
+      ☰ Tutto
+    </button>
+  </div>
+
   <div class="boards-grid">
     <!-- SFIDE DELLA GIORNATA -->
-    <section class="card-section" aria-label="Sfide della giornata">
+    <section
+      class="card-section"
+      [class.mobile-hidden]="mobileView() === 'standings'"
+      aria-label="Sfide della giornata"
+    >
       <h2 class="section-heading">⚔️ Sfide — Giornata {{ state()?.currentRound ?? 1 }}</h2>
 
       @if (restingVacation(); as bye) {
@@ -93,10 +131,10 @@
         <table class="data-table matches-table">
           <thead>
             <tr>
-              <th>squadra 1</th>
-              <th>squadra 2</th>
-              <th>punteggioSquadra 1</th>
-              <th>punteggioSquadra 2</th>
+              <th>viaggio 1</th>
+              <th>viaggio 2</th>
+              <th>voti 1</th>
+              <th>voti 2</th>
               <th>conferma</th>
             </tr>
           </thead>
@@ -119,7 +157,7 @@
                     class="score-input"
                     [ngModel]="getDraftScore(match.id, 's1')"
                     (ngModelChange)="setDraftScore(match.id, 's1', $event)"
-                    aria-label="Punteggio squadra 1"
+                    aria-label="Voti viaggio 1"
                   />
                 </td>
                 <td class="score-cell">
@@ -133,7 +171,7 @@
                     class="score-input"
                     [ngModel]="getDraftScore(match.id, 's2')"
                     (ngModelChange)="setDraftScore(match.id, 's2', $event)"
-                    aria-label="Punteggio squadra 2"
+                    aria-label="Voti viaggio 2"
                   />
                 </td>
                 <td class="action-cell">
@@ -174,7 +212,11 @@
     </section>
 
     <!-- CLASSIFICA IN BASSO -->
-    <section class="card-section" aria-label="Classifica campionato">
+    <section
+      class="card-section"
+      [class.mobile-hidden]="mobileView() === 'matches'"
+      aria-label="Classifica campionato"
+    >
       <div class="standings-header-row">
         <h2 class="section-heading">📊 Classifica — Fino alla Giornata {{ state()?.currentRound ?? 1 }}</h2>
         <div class="legend-badges">
@@ -188,7 +230,7 @@
           <thead>
             <tr>
               <th>pos</th>
-              <th>nome squadra</th>
+              <th>viaggio</th>
               <th>punti</th>
               <th>gare effettuate</th>
               <th>vittorie</th>
@@ -248,7 +290,7 @@
       <div class="coronation-modal">
         <div class="crown-icon">👑🏖️</div>
         <span class="coronation-badge">VERDETTO DEL GUSCIO</span>
-        <h2 id="coronation-title" class="coronation-title">Vacanza Vincitrice Incoronata!</h2>
+        <h2 id="coronation-title" class="coronation-title">Viaggio Vincitore Incoronata!</h2>
         <p class="winner-name">{{ winner()?.teamName }}</p>
         <p class="winner-stats">
           Chiusa con <strong>{{ winner()?.points }} punti</strong>,
