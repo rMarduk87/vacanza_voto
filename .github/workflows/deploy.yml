@@ -1,0 +1,44 @@
+name: Deploy Angular su GitHub Pages
+
+on:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Installa dipendenze
+        run: npm ci
+
+      - name: Build Angular
+        run: npx ng build --configuration production --base-href=/vacanza_voto/
+
+      - name: Gestione 404 per routing SPA
+        run: cp dist/votazione-viaggio-pensioantalaureistico/browser/index.html dist/votazione-viaggio-pensioantalaureistico/browser/404.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload artefatto
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/votazione-viaggio-pensioantalaureistico/browser
+
+      - name: Deploy su GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
