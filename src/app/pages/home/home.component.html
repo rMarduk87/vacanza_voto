@@ -1,0 +1,165 @@
+<div class="vacation-wrapper">
+  <!-- Decorazioni fluttuanti a tema mare/viaggio -->
+  <div class="bg-decoration top-left">🌴</div>
+  <div class="bg-decoration top-right">☀️</div>
+  <div class="bg-decoration bottom-left">🐚</div>
+  <div class="bg-decoration bottom-right">🦀</div>
+
+  <!-- HEADER: Titolo, Sottotitolo e Immagine -->
+  <header class="hero-header">
+    <div class="badge">EDIZIONE SPECIALE 2027</div>
+    <h1 class="main-title">Campiondaggio per il Viaggio PensioAntaLaureistico 2027</h1>
+    <p class="subtitle">
+      "Perchè il sondaggio Whatsapp è per merluzzi, questa app è per paguri"
+    </p>
+
+    @if (isCompletedWithWinner() && winner(); as champ) {
+      <!-- BIGLIETTO AEREO (Boarding Pass) quando c'è un vincitore -->
+      <article
+        class="boarding-pass"
+        [class.is-taking-off]="isPlaneTakingOff()"
+        aria-label="Biglietto aereo per la destinazione vincitrice"
+      >
+        <div class="bp-photo-side">
+          <img
+            src="assets/imgs/background.jpeg"
+            [alt]="'Destinazione vincitrice: ' + champ.teamName"
+            class="bp-photo"
+          />
+          <button
+            type="button"
+            class="bp-winner-stamp bp-stamp-btn"
+            [attr.aria-pressed]="isPlaneTakingOff()"
+            (click)="onBoardingPassTakeoff()"
+          >
+            {{ isPlaneTakingOff() ? '🛫 In volo...' : '✈️ Biglietto Confermato' }}
+          </button>
+        </div>
+
+        <div class="bp-divider" aria-hidden="true">
+          <span class="notch notch-top"></span>
+          <span class="dashed-line"></span>
+          <span class="notch notch-bottom"></span>
+        </div>
+
+        <div class="bp-details-side">
+          <div class="bp-top-row">
+            <span class="bp-eyebrow">BOARDING PASS · {{ currentYear }}</span>
+            <span class="bp-badge-gold">🥇 {{ champ.points }} pt</span>
+          </div>
+
+          <div class="bp-route">
+            <div class="bp-stop">
+              <span class="bp-code">FRL</span>
+              <span class="bp-city">Forlì</span>
+            </div>
+
+            <div class="bp-flight-line" aria-hidden="true">
+              <span class="bp-line"></span>
+              <span class="bp-plane" [class.is-flying]="isPlaneTakingOff()">✈</span>
+            </div>
+
+            <div class="bp-stop bp-stop-dest">
+              <span class="bp-code bp-code-dest">DEST</span>
+              <span class="bp-city bp-city-dest">{{ champ.teamName }}</span>
+            </div>
+          </div>
+
+          <div class="bp-meta-grid">
+            <div class="bp-meta-item">
+              <span class="bp-label">Volo</span>
+              <span class="bp-value num">PAL-{{ currentYear }}</span>
+            </div>
+            <div class="bp-meta-item">
+              <span class="bp-label">Gate</span>
+              <span class="bp-value num">G1</span>
+            </div>
+            <div class="bp-meta-item">
+              <span class="bp-label">Stato</span>
+              <span class="bp-value bp-status-ok">
+                {{ isPlaneTakingOff() ? 'Decollato' : 'Confermato' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </article>
+    } @else {
+      <!-- Stato normale (nessun vincitore ancora incoronato) -->
+      <div class="hero-image-container">
+        <img src="assets/imgs/background.jpeg" alt="Destinazione misteriosa" class="hero-image" />
+        <span class="image-tag">{{ destinationTag() }}</span>
+      </div>
+    }
+  </header>
+
+  <!-- MAIN: Pulsanti centrali -->
+  <main class="action-center">
+    <div class="button-group">
+      <button 
+        type="button" 
+        class="btn btn-start" 
+        (click)="onStart()">
+        <span class="btn-icon">🏖️</span>
+        <span>Inizia</span>
+      </button>
+
+      <button 
+        type="button" 
+        class="btn btn-continue" 
+        [disabled]="!canContinue()"
+        [title]="canContinue() ? 'Riprendi il torneo salvato' : 'Nessun campionato in corso'"
+        (click)="onContinue()">
+        <span class="btn-icon">🧭</span>
+        <span>Continua</span>
+      </button>
+    </div>
+
+    @if (!canContinue()) {
+      <p class="helper-text">Nessun campionato salvato nel guscio. Clicca su "Inizia" per partire!</p>
+    }
+  </main>
+
+  <!-- FOOTER: Copyright e dettagli viaggio -->
+  <footer class="vacation-footer">
+    <div class="passport-stamps">
+      <span>🛂 Visto: Approvato</span>
+      <span>•</span>
+      <span>🐚 Club dei Paguri</span>
+      <span>•</span>
+      <span>🍹 All-Inclusive</span>
+    </div>
+    <p class="copyright">
+      © {{ currentYear }} Comitato Organizzatore PensioAntaLaureistico. Tutti i diritti riservati (anche quelli sulla sdraio in prima fila).
+    </p>
+  </footer>
+</div>
+
+@if (isSetupOpen()) {
+  <app-setup-dialog
+    (closed)="onCloseSetup()"
+    (championshipReady)="onChampionshipReady()"
+  />
+}
+
+@if (isResumePromptOpen()) {
+  <div class="prompt-backdrop" role="dialog" aria-modal="true" aria-labelledby="resume-prompt-title">
+    <div class="prompt-modal">
+      <span class="prompt-badge">🧭 CAMPIONATO GIÀ AVVIATO</span>
+      <h2 id="resume-prompt-title" class="prompt-title">Esiste già una gara in corso</h2>
+      <p class="prompt-text">
+        Vuoi resettare tutto e ripartire da un nuovo setup oppure andare direttamente alla pagina del campionato?
+      </p>
+      <div class="prompt-actions">
+        <button type="button" class="btn-prompt-reset" (click)="onResetAndStartNew()">
+          🔄 Resetta e inizia nuovo
+        </button>
+        <button type="button" class="btn-prompt-go" (click)="onGoToExistingChampionship()">
+          🏆 Vai al campionato
+        </button>
+        <button type="button" class="btn-prompt-cancel" (click)="onCloseResumePrompt()">
+          Annulla
+        </button>
+      </div>
+    </div>
+  </div>
+}
