@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, ElementRef, OnInit, computed, effect, inject, signal, untracked, viewChild, viewChildren } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -18,6 +18,8 @@ export class CampionatoComponent implements OnInit {
   private readonly audioService = inject(AudioService);
   private readonly router = inject(Router);
 
+  private readonly roundsPillsRef = viewChild<ElementRef<HTMLElement>>('roundsPills');
+  private readonly roundPillRefs = viewChildren<ElementRef<HTMLButtonElement>>('roundPill');
   public readonly state = this.tournamentService.state;
   public readonly totalRounds = this.tournamentService.totalRounds;
   public readonly matches = this.tournamentService.currentRoundMatches;
@@ -62,6 +64,12 @@ export class CampionatoComponent implements OnInit {
     }
   }
 
+  public readonly mobileView = signal<'matches' | 'standings' | 'both'>('matches');
+
+  public setMobileView(view: 'matches' | 'standings' | 'both'): void {
+    this.mobileView.set(view);
+  }
+
   constructor() {
     effect(() => {
       const roundMatches = this.matches();
@@ -85,6 +93,27 @@ export class CampionatoComponent implements OnInit {
 
       this.draftScores.set(nextDraft);
     }, { allowSignalWrites: true });
+
+    effect(() => {
+      const currentRound = this.state()?.currentRound ?? 1;
+      const pills = this.roundPillRefs();
+      const container = this.roundsPillsRef()?.nativeElement;
+
+      if (!container || pills.length === 0) return;
+      if (container.scrollWidth <= container.clientWidth + 1) return;
+
+      const activePill = pills[currentRound - 1]?.nativeElement;
+      if (!activePill) return;
+
+      requestAnimationFrame(() => {
+        const targetLeft =
+          activePill.offsetLeft - (container.clientWidth - activePill.clientWidth) / 2;
+        container.scrollTo({
+          left: Math.max(0, targetLeft),
+          behavior: 'smooth'
+        });
+      });
+    });
   }
 
   ngOnInit(): void {
