@@ -5,6 +5,17 @@
   color: var(--ink, #0f172a);
 }
 
+.championship-wrapper {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1rem 1rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-sizing: border-box;
+}
+
 .championship-wrapper.wide-layout {
   max-width: 1680px;
 
@@ -26,8 +37,8 @@
 .top-bar-section,
 .card-section {
   width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   background: var(--surface, rgba(255, 255, 255, 0.92));
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -71,6 +82,28 @@
   flex: 1;
 }
 
+.btn-wide-toggle {
+  display: none;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.2);
+  background: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &[aria-pressed='true'] {
+    border-color: #0f172a;
+    background: #0f172a;
+    color: #fff;
+  }
+
+  @media (min-width: 1536px) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
 .btn-crown {
   background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
   color: #ffffff;
@@ -105,6 +138,7 @@
   flex-wrap: wrap;
   justify-content: center;
   flex: 1;
+  min-width: 0;
 }
 
 .round-pill {
@@ -157,6 +191,7 @@
   font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .round-step-btn:disabled {
@@ -173,6 +208,45 @@
   margin-top: 0.8rem;
   font-size: 0.88rem;
   color: #334155;
+}
+
+.readonly-banner {
+  margin-top: 0.85rem;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #78350f;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.mobile-view-switch {
+  display: none;
+}
+
+.boards-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.resting-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px dashed rgba(15, 23, 42, 0.22);
+  background: rgba(15, 23, 42, 0.04);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.95rem;
+}
+
+.resting-icon {
+  font-size: 1.05rem;
+  line-height: 1;
 }
 
 .standings-header-row {
@@ -222,6 +296,7 @@
 
 .table-responsive {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .data-table {
@@ -327,6 +402,17 @@
 
 .confirmed-row {
   background-color: #f0fdf4;
+}
+
+.invalid-votes-row {
+  background-color: #fef2f2;
+}
+
+.row-vote-error {
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #dc2626;
 }
 
 /* Prima in classifica: ORO */
@@ -452,39 +538,6 @@
   color: #334155;
 }
 
-.btn-coronation-close {
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-  color: #ffffff;
-  border: none;
-  padding: 0.8rem 1.4rem;
-  border-radius: 12px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.invalid-votes-row {
-  background-color: #fef2f2;
-}
-
-.row-vote-error {
-  margin-top: 0.3rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #dc2626;
-}
-
-.readonly-banner {
-  margin-top: 0.85rem;
-  padding: 0.6rem 1rem;
-  border-radius: 10px;
-  background: #fef3c7;
-  border: 1px solid #f59e0b;
-  color: #78350f;
-  font-size: 0.88rem;
-  font-weight: 700;
-  text-align: center;
-}
-
 .coronation-actions {
   display: flex;
   gap: 0.65rem;
@@ -512,64 +565,135 @@
   }
 }
 
-.resting-banner {
-  margin-bottom: 14px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px dashed rgba(15, 23, 42, 0.22);
-  background: rgba(15, 23, 42, 0.04);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.95rem;
-}
-
-.resting-icon {
-  font-size: 1.05rem;
-  line-height: 1;
-}
-
-.boards-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.championship-wrapper.wide-layout {
-  max-width: 1680px;
-
-  @media (min-width: 1200px) {
-    .boards-grid {
-      display: grid;
-      grid-template-columns: minmax(520px, 1.05fr) minmax(560px, 1fr);
-      align-items: start;
-      gap: 20px;
-    }
-
-    .card-section {
-      min-width: 0; // evita overflow orizzontale nei figli di CSS Grid
-    }
-  }
-}
-
-.btn-wide-toggle {
-  display: none;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(15, 23, 42, 0.2);
-  background: #fff;
+.btn-coronation-close {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: #ffffff;
+  border: none;
+  padding: 0.8rem 1.4rem;
+  border-radius: 12px;
+  font-weight: 800;
   cursor: pointer;
-  white-space: nowrap;
+}
 
-  &[aria-pressed='true'] {
-    border-color: #0f172a;
-    background: #0f172a;
-    color: #fff;
+/* MOBILE VIEW SWITCHER & COMPACT TABLES */
+@media (max-width: 899px) {
+  .championship-wrapper {
+    padding: 0.75rem 0.65rem calc(1.5rem + env(safe-area-inset-bottom));
+    gap: 0.85rem;
   }
 
-  @media (min-width: 1536px) {
-    display: inline-flex;
-    align-items: center;
+  .top-bar-section,
+  .card-section {
+    padding: 0.9rem 0.85rem;
+    border-radius: 14px;
+  }
+
+  .mobile-view-switch {
+    position: sticky;
+    top: max(0.5rem, env(safe-area-inset-top));
+    z-index: 20;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
+    padding: 6px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(8px);
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08);
+  }
+
+  .mobile-tab-btn {
+    padding: 8px 6px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #334155;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+  }
+
+  .card-section.mobile-hidden {
+    display: none;
+  }
+
+  .rounds-bar {
+    flex-wrap: nowrap;
+    gap: 0.45rem;
+    padding: 0.55rem;
+  }
+
+  .rounds-pills {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .round-pill {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding: 8px 6px;
+    font-size: 0.82rem;
+  }
+
+  .score-input {
+    width: 58px;
+    padding: 6px;
+    font-size: 16px;
+  }
+
+  .btn-confirm-match {
+    padding: 6px 8px;
+    font-size: 0.78rem;
+  }
+
+  .row-vote-error {
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+
+  .standings-table th:nth-child(4),
+  .standings-table td:nth-child(4),
+  .standings-table th:nth-child(5),
+  .standings-table td:nth-child(5),
+  .standings-table th:nth-child(6),
+  .standings-table td:nth-child(6),
+  .standings-table th:nth-child(7),
+  .standings-table td:nth-child(7) {
+    display: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .rounds-pills {
+    position: relative;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 }
