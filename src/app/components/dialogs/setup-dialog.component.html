@@ -46,6 +46,17 @@
             (ngModelChange)="newVacationName.set($event)"
             (keydown.enter)="onAddVacation()"
           />
+          <select
+            id="vacation-category"
+            class="input-control category-select"
+            [ngModel]="newVacationCategory()"
+            (ngModelChange)="newVacationCategory.set($event)"
+            aria-label="Categoria vacanza"
+          >
+            @for (cat of categories; track cat) {
+              <option [ngValue]="cat">{{ getCategoryIcon(cat) }} {{ cat }}</option>
+            }
+          </select>
           <button type="button" class="btn-accent" (click)="onAddVacation()">
             + Aggiungi
           </button>
@@ -63,6 +74,16 @@
                   (keydown.enter)="saveEdit(item.id)"
                   (keydown.escape)="cancelEdit()"
                 />
+                <select
+                  class="input-control category-select edit-category-select"
+                  [ngModel]="editingCategory()"
+                  (ngModelChange)="editingCategory.set($event)"
+                  aria-label="Modifica categoria vacanza"
+                >
+                  @for (cat of categories; track cat) {
+                    <option [ngValue]="cat">{{ getCategoryIcon(cat) }} {{ cat }}</option>
+                  }
+                </select>
                 <div class="item-actions">
                   <button type="button" class="btn-mini btn-save" (click)="saveEdit(item.id)">Salva</button>
                   <button type="button" class="btn-mini btn-cancel" (click)="cancelEdit()">Annulla</button>
@@ -71,9 +92,14 @@
                 <span class="vacation-name">
                   <span class="item-index">#{{ idx + 1 }}</span>
                   {{ item.name }}
+                  @if (item.category) {
+                    <span class="category-pill">
+                      {{ getCategoryIcon(item.category) }} {{ item.category }}
+                    </span>
+                  }
                 </span>
                 <div class="item-actions">
-                  <button type="button" class="btn-mini btn-edit" (click)="startEdit(item.id, item.name)">
+                  <button type="button" class="btn-mini btn-edit" (click)="startEdit(item.id, item.name, item.category)">
                     Edita
                   </button>
                   <button type="button" class="btn-mini btn-remove" (click)="removeVacation(item.id)">

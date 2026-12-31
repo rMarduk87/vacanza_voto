@@ -90,6 +90,17 @@
         <span class="image-tag">{{ destinationTag() }}</span>
       </div>
     }
+    @if (state()?.status === 'completed' && winnerCategoryArtwork(); as art) {
+      <figure
+        class="winner-category-card is-celebrating"
+        [attr.data-winner-id]="winner()?.teamId ?? null"
+      >
+        <img [src]="art.src" [alt]="art.alt" class="winner-category-img" />
+        <figcaption class="winner-category-caption">
+          {{ getCategoryIcon(winnerCategory() ?? undefined) }} {{ winnerCategory() }} — {{ art.caption }}
+        </figcaption>
+      </figure>
+    }
   </header>
 
   <!-- MAIN: Pulsanti centrali -->

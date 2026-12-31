@@ -1,6 +1,7 @@
 export interface VacationOption {
   id: string;
   name: string;
+  category?: VacationCategory;
 }
 
 export interface MatchItem {
@@ -52,4 +53,36 @@ export interface TournamentState {
   matches: MatchItem[];
   currentRound: number;
   byesByRound?: Record<number, VacationOption>; // opzionale, se vuoi persisterlo
+}
+
+export type VacationCategory =
+  | 'Crociera'
+  | 'Città + Mare'
+  | 'Mare'
+  | 'Città'
+  | 'Stato';
+
+export const VACATION_CATEGORIES: readonly VacationCategory[] = [
+  'Crociera',
+  'Città + Mare',
+  'Mare',
+  'Città',
+  'Stato'
+];
+
+export function getCategoryIcon(category?: VacationCategory): string {
+  switch (category) {
+    case 'Crociera':
+      return '🚢';
+    case 'Città + Mare':
+      return '🏙️🌊';
+    case 'Mare':
+      return '🏖️';
+    case 'Città':
+      return '🏙️';
+    case 'Stato':
+      return '🗺️';
+    default:
+      return '✈️';
+  }
 }

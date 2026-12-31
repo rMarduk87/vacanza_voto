@@ -4,6 +4,7 @@ import {
   MatchItem,
   StandingRow,
   TournamentState,
+  VacationCategory,
   VacationOption
 } from '../models/tournament.model';
 
@@ -110,7 +111,6 @@ export class TournamentService {
       m => m.round <= upToRound && m.confirmed && m.score1 !== null && m.score2 !== null
     );
 
-    // Statistiche generali fino a upToRound
     for (const m of confirmedMatches) {
       const t1 = statsMap.get(m.team1Id);
       const t2 = statsMap.get(m.team2Id);
@@ -142,7 +142,6 @@ export class TournamentService {
       }
     }
 
-    // Gare residue dopo la giornata corrente
     for (const m of s.matches) {
       if (m.round > upToRound || !m.confirmed) {
         const t1 = statsMap.get(m.team1Id);
@@ -152,7 +151,6 @@ export class TournamentService {
       }
     }
 
-    // Raggruppa per punti totali (dal più alto al più basso)
     const pointsGroups = new Map<number, TeamStats[]>();
     for (const row of statsMap.values()) {
       const group = pointsGroups.get(row.points) ?? [];
@@ -162,7 +160,6 @@ export class TournamentService {
 
     const sortedPoints = Array.from(pointsGroups.keys()).sort((a, b) => b - a);
 
-    // Ordina ogni gruppo con classifica avulsa calcolata sulle sole gare interne al gruppo
     const sortGroupByMiniTable = (group: TeamStats[]): TeamStats[] => {
       if (group.length <= 1) return [...group];
 
@@ -203,23 +200,18 @@ export class TournamentService {
         const ma = miniStats.get(a.teamId)!;
         const mb = miniStats.get(b.teamId)!;
 
-        // 1. Punti nella classifica avulsa
         if (mb.points !== ma.points) return mb.points - ma.points;
 
-        // 2. Differenza voti nella classifica avulsa
         const miniDiffA = ma.votesFor - ma.votesAgainst;
         const miniDiffB = mb.votesFor - mb.votesAgainst;
         if (miniDiffB !== miniDiffA) return miniDiffB - miniDiffA;
 
-        // 3. Voti a favore nella classifica avulsa
         if (mb.votesFor !== ma.votesFor) return mb.votesFor - ma.votesFor;
 
-        // 4. Differenza voti generale
         const diffA = a.votesFor - a.votesAgainst;
         const diffB = b.votesFor - b.votesAgainst;
         if (diffB !== diffA) return diffB - diffA;
 
-        // 5. Voti a favore generali e ordine alfabetico
         if (b.votesFor !== a.votesFor) return b.votesFor - a.votesFor;
         return a.teamName.localeCompare(b.teamName);
       });
@@ -351,7 +343,7 @@ export class TournamentService {
     });
   }
 
-  public addVacation(name: string): void {
+  public addVacation(name: string, category?: VacationCategory): void {
     const trimmed = name.trim();
     if (!trimmed) return;
     const current = this.tournamentState() ?? this.initDraftSetup();
@@ -362,24 +354,28 @@ export class TournamentService {
 
     this.persist({
       ...current,
-      vacations: [...current.vacations, { id, name: trimmed }]
+      vacations: [...current.vacations, { id, name: trimmed, category: category ?? 'Mare' }]
     });
   }
 
-  public updateVacation(id: string, newName: string): void {
+  public updateVacation(id: string, newName: string, category?: VacationCategory): void {
     const trimmed = newName.trim();
     if (!trimmed) return;
     const current = this.tournamentState();
     if (!current) return;
 
     const updatedVacations = current.vacations.map(v =>
-      v.id === id ? { ...v, name: trimmed } : v
+      v.id === id
+        ? { ...v, name: trimmed, category: category ?? v.category ?? 'Mare' }
+        : v
     );
     const updatedByes = current.byesByRound
       ? Object.fromEntries(
           Object.entries(current.byesByRound).map(([round, bye]) => [
             Number(round),
-            bye.id === id ? { ...bye, name: trimmed } : bye
+            bye.id === id
+              ? { ...bye, name: trimmed, category: category ?? bye.category ?? 'Mare' }
+              : bye
           ])
         )
       : undefined;
@@ -477,14 +473,13 @@ export class TournamentService {
     return freshDraft;
   }
 
-  // Algoritmo round-robin di sola andata (circle method) con tracciamento riposo
   private generateSingleRoundRobinSchedule(vacations: VacationOption[]): {
     matches: MatchItem[];
     byesByRound: Record<number, VacationOption>;
   } {
     const list: (VacationOption | null)[] = [...vacations];
     if (list.length % 2 !== 0) {
-      list.push(null); // Riposo se il numero di vacanze è dispari
+      list.push(null);
     }
 
     const numTeams = list.length;
@@ -519,7 +514,6 @@ export class TournamentService {
         }
       }
 
-      // Ruota tutti gli elementi tranne il primo (indice 0 fisso)
       const fixed = rotating[0];
       const rest = rotating.slice(1);
       const last = rest.pop()!;
@@ -529,4 +523,5 @@ export class TournamentService {
 
     return { matches, byesByRound };
   }
+  
 }

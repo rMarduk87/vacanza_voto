@@ -4,6 +4,8 @@ import { Router } from '@angular/router';
 import { TournamentService } from '../../services/tournament-service';
 import { SetupDialogComponent } from '../../components/dialogs/setup-dialog.component';
 import { AudioService } from '../../services/audio-service';
+import { getCategoryIcon, VacationCategory } from '../../models/tournament.model';
+import { CategoryArtwork, generateCategoryArtwork } from '../../models/vacantion.model';
 
 
 @Component({
@@ -16,6 +18,7 @@ import { AudioService } from '../../services/audio-service';
 export class HomeComponent implements OnDestroy {
   private readonly tournamentService = inject(TournamentService);
   private readonly router = inject(Router);
+  protected readonly getCategoryIcon = getCategoryIcon;
 
   public readonly state = this.tournamentService.state;
   public readonly winner = this.tournamentService.winner;
@@ -46,6 +49,18 @@ export class HomeComponent implements OnDestroy {
     return `🗺️ ${s.vacations.length} mete in gara`;
   });
   audioService: AudioService = inject(AudioService);
+
+  public readonly winnerCategory = computed<VacationCategory | null>(() => {
+    const s = this.tournamentService.state();
+    const win = this.tournamentService.winner();
+    if (!s || !win) return null;
+    return s.vacations.find(v => v.id === win.teamId)?.category ?? null;
+  });
+
+  public readonly winnerCategoryArtwork = computed<CategoryArtwork | null>(() => {
+    const category = this.winnerCategory();
+    return category ? generateCategoryArtwork(category) : null;
+  });
 
   onStart(): void {
     if (this.canContinue()) {

@@ -581,6 +581,68 @@
   }
 }
 
+@keyframes winnerCardReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes winnerGlowPulse {
+  0%, 100% {
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+  }
+  50% {
+    box-shadow: 0 18px 40px rgba(2, 132, 199, 0.28);
+  }
+}
+
+.winner-category-card {
+  margin: 0.85rem 0 0;
+  width: 100%;
+  max-width: 680px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #ffffff;
+  animation:
+    winnerCardReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) both,
+    winnerGlowPulse 3.6s ease-in-out 0.6s infinite;
+  transition: transform 0.25s ease;
+}
+
+.winner-category-card:hover {
+  transform: translateY(-3px) scale(1.01);
+}
+
+.winner-category-img {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+
+.winner-category-caption {
+  padding: 0.6rem 0.9rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winner-category-card {
+    animation: none;
+    transition: none;
+  }
+}
+
 @media (max-width: 720px) {
 
   .vacation-wrapper {

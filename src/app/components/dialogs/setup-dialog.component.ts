@@ -2,6 +2,7 @@ import { Component, EventEmitter, HostListener, OnInit, Output, inject, signal }
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { TournamentService } from '../../services/tournament-service';
+import { getCategoryIcon, VACATION_CATEGORIES, VacationCategory } from '../../models/tournament.model';
 
 @Component({
   selector: 'app-setup-dialog',
@@ -26,6 +27,12 @@ export class SetupDialogComponent implements OnInit {
   public editingName = signal<string>('');
   public formError = signal<string>('');
 
+  public readonly categories = VACATION_CATEGORIES;
+  public readonly getCategoryIcon = getCategoryIcon;
+
+  public readonly newVacationCategory = signal<VacationCategory>('Mare');
+  public readonly editingCategory = signal<VacationCategory>('Mare');
+
   ngOnInit(): void {
     const current = this.tournamentService.initDraftSetup();
     const rawCount = Number(current?.participantsCount ?? 2);
@@ -34,10 +41,9 @@ export class SetupDialogComponent implements OnInit {
     this.participantsInput.set(safeCount);
     this.editingId.set(null);
     this.editingName.set('');
+    this.editingCategory.set('Mare');
     this.formError.set('');
 
-    // Se il draft ha già un numero valido ma non confermato dopo un reset, riallinea il flag
-    // solo se il tuo servizio lo prevede; altrimenti lascialo esplicito con il pulsante Conferma.
     if (current?.participantsConfirmed) {
       this.participantsFeedback.set(`Partecipanti confermati: ${safeCount}`);
     } else {
@@ -83,14 +89,15 @@ export class SetupDialogComponent implements OnInit {
       this.formError.set('Scrivi il nome o la meta della vacanza prima di aggiungere.');
       return;
     }
-    this.tournamentService.addVacation(title);
+    this.tournamentService.addVacation(title, this.newVacationCategory());
     this.newVacationName.set('');
     this.formError.set('');
   }
 
-  startEdit(id: string, currentName: string): void {
+  startEdit(id: string, currentName: string, category?: VacationCategory): void {
     this.editingId.set(id);
     this.editingName.set(currentName);
+    this.editingCategory.set(category ?? 'Mare');
     this.formError.set('');
   }
 
@@ -100,14 +107,17 @@ export class SetupDialogComponent implements OnInit {
       this.formError.set('Il nome della vacanza non può essere vuoto.');
       return;
     }
-    this.tournamentService.updateVacation(id, trimmed);
+    this.tournamentService.updateVacation(id, trimmed, this.editingCategory());
     this.editingId.set(null);
     this.editingName.set('');
+    this.editingCategory.set('Mare');
+    this.formError.set('');
   }
 
   cancelEdit(): void {
     this.editingId.set(null);
     this.editingName.set('');
+    this.editingCategory.set('Mare');
   }
 
   removeVacation(id: string): void {

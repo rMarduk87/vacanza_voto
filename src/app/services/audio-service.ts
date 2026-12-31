@@ -13,13 +13,19 @@ export class AudioService implements OnDestroy {
   private takeoffAudio: HTMLAudioElement | null = null;
   private unlockListenerAttached = false;
   private shouldResumeBgAfterTakeoff = false;
+  private bgRequested = false;
 
   public readonly isMuted = signal<boolean>(false);
 
   private readonly handleFirstInteraction = (): void => {
-    this.detachUnlockListener();
-    if (!this.isMuted()) {
-      void this.tryPlayBackground();
+    if (this.isMuted()) return;
+    void this.tryPlayBackground(true);
+  };
+
+  private readonly handleBgCanPlay = (): void => {
+    if (!this.bgRequested || this.isMuted()) return;
+    if (this.bgAudio && this.bgAudio.paused && !this.shouldResumeBgAfterTakeoff) {
+      void this.tryPlayBackground(false);
     }
   };
 
@@ -34,6 +40,7 @@ export class AudioService implements OnDestroy {
     this.bgAudio.loop = true;
     this.bgAudio.volume = 0.35;
     this.bgAudio.preload = 'auto';
+    this.bgAudio.addEventListener('canplay', this.handleBgCanPlay);
 
     this.victoryAudio = new Audio('assets/sounds/victory.mp3');
     this.victoryAudio.loop = false;
@@ -49,16 +56,20 @@ export class AudioService implements OnDestroy {
 
   public startBackgroundMusic(): void {
     if (!this.isBrowser || !this.bgAudio || this.isMuted()) return;
-    void this.tryPlayBackground();
+    this.bgRequested = true;
+    void this.tryPlayBackground(false);
   }
 
-  private async tryPlayBackground(): Promise<void> {
+  private async tryPlayBackground(fromUserGesture: boolean): Promise<void> {
     if (!this.bgAudio || this.isMuted()) return;
 
     try {
       await this.bgAudio.play();
+      this.detachUnlockListener();
     } catch {
-      this.attachUnlockListener();
+      if (!fromUserGesture) {
+        this.attachUnlockListener();
+      }
     }
   }
 
@@ -93,8 +104,8 @@ export class AudioService implements OnDestroy {
   private resumeBackgroundAfterTakeoff(): void {
     if (!this.shouldResumeBgAfterTakeoff) return;
     this.shouldResumeBgAfterTakeoff = false;
-    if (!this.isMuted()) {
-      void this.tryPlayBackground();
+    if (!this.isMuted() && this.bgRequested) {
+      void this.tryPlayBackground(false);
     }
   }
 
@@ -120,8 +131,8 @@ export class AudioService implements OnDestroy {
       this.victoryAudio.currentTime = 0;
     }
 
-    if (!this.isMuted()) {
-      void this.tryPlayBackground();
+    if (!this.isMuted() && this.bgRequested) {
+      void this.tryPlayBackground(false);
     }
   }
 
@@ -131,8 +142,8 @@ export class AudioService implements OnDestroy {
 
     if (this.bgAudio) {
       this.bgAudio.muted = nextMuted;
-      if (!nextMuted && this.bgAudio.paused && !this.shouldResumeBgAfterTakeoff) {
-        void this.tryPlayBackground();
+      if (!nextMuted && this.bgRequested && this.bgAudio.paused && !this.shouldResumeBgAfterTakeoff) {
+        void this.tryPlayBackground(true);
       }
     }
 
@@ -152,19 +163,20 @@ export class AudioService implements OnDestroy {
   private attachUnlockListener(): void {
     if (!this.isBrowser || this.unlockListenerAttached) return;
     this.unlockListenerAttached = true;
-    window.addEventListener('pointerdown', this.handleFirstInteraction, { once: true });
-    window.addEventListener('keydown', this.handleFirstInteraction, { once: true });
+    window.addEventListener('pointerdown', this.handleFirstInteraction, { capture: true, passive: true });
+    window.addEventListener('keydown', this.handleFirstInteraction, { capture: true, passive: true });
   }
 
   private detachUnlockListener(): void {
     if (!this.isBrowser || !this.unlockListenerAttached) return;
     this.unlockListenerAttached = false;
-    window.removeEventListener('pointerdown', this.handleFirstInteraction);
-    window.removeEventListener('keydown', this.handleFirstInteraction);
+    window.removeEventListener('pointerdown', this.handleFirstInteraction, { capture: true });
+    window.removeEventListener('keydown', this.handleFirstInteraction, { capture: true });
   }
 
   ngOnDestroy(): void {
     this.detachUnlockListener();
+    this.bgAudio?.removeEventListener('canplay', this.handleBgCanPlay);
     this.takeoffAudio?.removeEventListener('ended', this.handleTakeoffEnded);
     this.bgAudio?.pause();
     this.victoryAudio?.pause();
