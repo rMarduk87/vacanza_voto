@@ -222,8 +222,7 @@
   text-align: center;
 }
 
-.mobile-view-switch,
-.card-section.mobile-hidden {
+.mobile-view-switch {
   display: none;
 }
 
@@ -600,6 +599,10 @@
   .championship-wrapper {
     padding: 0.75rem 0.65rem calc(1.5rem + env(safe-area-inset-bottom));
     gap: 0.85rem;
+  }
+
+  .card-section.mobile-hidden{
+    display: none;
   }
 
   .top-bar-section,
