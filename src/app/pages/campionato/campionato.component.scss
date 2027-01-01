@@ -106,7 +106,7 @@
 
 .btn-crown {
   background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  color: #ffffff;
+  color: #fff;
   border: none;
   padding: 0.55rem 1rem;
   border-radius: 10px;
@@ -148,7 +148,7 @@
   padding: 0.45rem 0.85rem;
   border-radius: 999px;
   border: 1.5px solid #0284c7;
-  background: #ffffff;
+  background: #fff;
   color: #0369a1;
   font-weight: 700;
   font-size: 0.85rem;
@@ -174,11 +174,11 @@
 
 .round-pill.active {
   background: #0284c7;
-  color: #ffffff;
+  color: #fff;
   box-shadow: 0 6px 14px -4px rgba(2, 132, 199, 0.45);
 
   .round-dot {
-    background: #ffffff;
+    background: #fff;
   }
 }
 
@@ -187,17 +187,17 @@
   border-radius: 10px;
   border: none;
   background: #0f172a;
-  color: #ffffff;
+  color: #fff;
   font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
   white-space: nowrap;
-}
 
-.round-step-btn:disabled {
-  background: #cbd5e1;
-  color: #64748b;
-  cursor: not-allowed;
+  &:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+  }
 }
 
 .round-summary {
@@ -222,7 +222,8 @@
   text-align: center;
 }
 
-.mobile-view-switch {
+.mobile-view-switch,
+.card-section.mobile-hidden {
   display: none;
 }
 
@@ -259,7 +260,7 @@
 }
 
 .section-heading {
-  margin: 0 0 0.85rem 0;
+  margin: 0 0 0.85rem;
   font-family: var(--font-display, inherit);
   font-size: 1.15rem;
   font-weight: 800;
@@ -303,20 +304,20 @@
   width: 100%;
   border-collapse: collapse;
   font-size: 0.92rem;
-}
 
-.data-table th,
-.data-table td {
-  padding: 0.7rem 0.75rem;
-  border-bottom: 1px solid #e2e8f0;
-  text-align: center;
-}
+  th,
+  td {
+    padding: 0.7rem 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: center;
+  }
 
-.data-table th {
-  background: #f8fafc;
-  font-weight: 800;
-  text-transform: lowercase;
-  color: #334155;
+  th {
+    background: #f8fafc;
+    font-weight: 800;
+    text-transform: lowercase;
+    color: #334155;
+  }
 }
 
 .team-cell {
@@ -336,7 +337,7 @@
   font-weight: 700;
   border: 1.5px solid #cbd5e1;
   border-radius: 8px;
-  background: #ffffff;
+  background: #fff;
   color: #0f172a;
 
   &:focus {
@@ -346,7 +347,7 @@
   }
 
   &:disabled {
-    background-color: #f1f5f9;
+    background: #f1f5f9;
     color: #475569;
     cursor: not-allowed;
   }
@@ -364,7 +365,7 @@
   border: none;
   border-radius: 8px;
   background: #f97316;
-  color: #ffffff;
+  color: #fff;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 0.15s ease, transform 0.12s ease;
@@ -373,12 +374,12 @@
     background: #ea580c;
     transform: translateY(-1px);
   }
-}
 
-.btn-confirm-match:disabled {
-  background: #cbd5e1;
-  color: #64748b;
-  cursor: not-allowed;
+  &:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+  }
 }
 
 .vote-pill {
@@ -401,11 +402,11 @@
 }
 
 .confirmed-row {
-  background-color: #f0fdf4;
+  background: #f0fdf4;
 }
 
 .invalid-votes-row {
-  background-color: #fef2f2;
+  background: #fef2f2;
 }
 
 .row-vote-error {
@@ -415,19 +416,26 @@
   color: #dc2626;
 }
 
-/* Prima in classifica: ORO */
-.standings-table tbody tr.row-leader {
-  background: linear-gradient(90deg, #fef08a 0%, #fde047 100%);
-  color: #422006;
-  font-weight: 700;
-  box-shadow: inset 4px 0 0 #d97706;
-}
+.standings-table tbody tr {
+  &.row-leader {
+    background: linear-gradient(90deg, #fef08a 0%, #fde047 100%);
+    color: #422006;
+    font-weight: 700;
+    box-shadow: inset 4px 0 0 #d97706;
+  }
 
-/* Squadre eliminate matematicamente: ROSSO */
-.standings-table tbody tr.row-eliminated {
-  background-color: #fee2e2;
-  color: #7f1d1d;
-  opacity: 0.82;
+  &.row-tiebreaker {
+    background: linear-gradient(90deg, #e0f2fe 0%, #bae6fd 100%);
+    color: #0c4a6e;
+    font-weight: 700;
+    box-shadow: inset 4px 0 0 #0284c7;
+  }
+
+  &.row-eliminated {
+    background: #fee2e2;
+    color: #7f1d1d;
+    opacity: 0.82;
+  }
 }
 
 .tag-pill {
@@ -437,26 +445,28 @@
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 800;
+  color: #fff;
 }
 
 .tag-gold {
   background: #ca8a04;
-  color: #ffffff;
 }
 
 .tag-red {
   background: #dc2626;
-  color: #ffffff;
 }
 
-/* FOOTER IDENTICO ALLA HOME */
+.tag-tiebreaker {
+  background: #0284c7;
+}
+
 .vacation-footer {
   text-align: center;
   padding-top: 1rem;
   border-top: 1px dashed rgba(15, 23, 42, 0.15);
   width: 100%;
   max-width: 700px;
-  margin: auto auto 0 auto;
+  margin: auto auto 0;
 }
 
 .passport-stamps {
@@ -477,7 +487,6 @@
   margin: 0;
 }
 
-/* DIALOG INCORONAZIONE */
 .coronation-backdrop {
   position: fixed;
   inset: 0;
@@ -519,28 +528,28 @@
 }
 
 .coronation-title {
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 0.75rem;
   font-family: var(--font-display, inherit);
   font-size: 1.5rem;
   font-weight: 900;
 }
 
 .winner-name {
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 0.75rem;
   font-size: 1.65rem;
   font-weight: 900;
   color: #b45309;
 }
 
 .winner-stats {
-  margin: 0 0 1.5rem 0;
+  margin: 0 0 1.5rem;
   font-size: 0.95rem;
   color: #334155;
 }
 
 .winner-tiebreaker-note {
   display: inline-block;
-  margin: -0.75rem 0 1.5rem 0;
+  margin: -0.75rem 0 1.5rem;
   padding: 0.4rem 0.85rem;
   border-radius: 999px;
   background: #fef08a;
@@ -559,7 +568,7 @@
 
 .btn-coronation-copy {
   background: #0f172a;
-  color: #ffffff;
+  color: #fff;
   border: none;
   padding: 0.8rem 1.2rem;
   border-radius: 12px;
@@ -579,7 +588,7 @@
 
 .btn-coronation-close {
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-  color: #ffffff;
+  color: #fff;
   border: none;
   padding: 0.8rem 1.4rem;
   border-radius: 12px;
@@ -587,7 +596,6 @@
   cursor: pointer;
 }
 
-/* MOBILE VIEW SWITCHER & COMPACT TABLES */
 @media (max-width: 899px) {
   .championship-wrapper {
     padding: 0.75rem 0.65rem calc(1.5rem + env(safe-area-inset-bottom));
@@ -628,12 +636,8 @@
 
     &.active {
       background: #0f172a;
-      color: #ffffff;
+      color: #fff;
     }
-  }
-
-  .card-section.mobile-hidden {
-    display: none;
   }
 
   .rounds-bar {
@@ -643,6 +647,7 @@
   }
 
   .rounds-pills {
+    position: relative;
     flex-wrap: nowrap;
     justify-content: flex-start;
     overflow-x: auto;
@@ -682,42 +687,10 @@
     line-height: 1.2;
   }
 
-  .standings-table th:nth-child(4),
-  .standings-table td:nth-child(4),
-  .standings-table th:nth-child(5),
-  .standings-table td:nth-child(5),
-  .standings-table th:nth-child(6),
-  .standings-table td:nth-child(6),
-  .standings-table th:nth-child(7),
-  .standings-table td:nth-child(7) {
-    display: none;
-  }
-}
-
-@media (max-width: 899px) {
-  .rounds-pills {
-    position: relative;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding-bottom: 2px;
-
-    &::-webkit-scrollbar {
+  .standings-table {
+    th:nth-child(n + 4):nth-child(-n + 7),
+    td:nth-child(n + 4):nth-child(-n + 7) {
       display: none;
     }
   }
-}
-
-.standings-table tbody tr.row-tiebreaker {
-  background: linear-gradient(90deg, #e0f2fe 0%, #bae6fd 100%);
-  color: #0c4a6e;
-  font-weight: 700;
-  box-shadow: inset 4px 0 0 #0284c7;
-}
-
-.tag-tiebreaker {
-  background: #0284c7;
-  color: #ffffff;
 }
