@@ -3,13 +3,14 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TournamentService } from '../../services/tournament-service';
-import { MatchItem } from '../../models/tournament.model';
+import { MatchItem, StandingEntry, resolveTopTiebreaker } from '../../models/tournament.model';
 import { AudioService } from '../../services/audio-service';
+import { TiebreakerDialogComponent, TiebreakerResolutionEvent, TiebreakerTeamOption } from '../../components/dialogs/tiebraker/tiebreaker-dialog.component';
 
 @Component({
   selector: 'app-campionato',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, TiebreakerDialogComponent],
   templateUrl: './campionato.component.html',
   styleUrls: ['./campionato.component.scss']
 })
@@ -20,16 +21,137 @@ export class CampionatoComponent implements OnInit {
 
   private readonly roundsPillsRef = viewChild<ElementRef<HTMLElement>>('roundsPills');
   private readonly roundPillRefs = viewChildren<ElementRef<HTMLButtonElement>>('roundPill');
+
   public readonly state = this.tournamentService.state;
   public readonly totalRounds = this.tournamentService.totalRounds;
   public readonly matches = this.tournamentService.currentRoundMatches;
   public readonly standings = this.tournamentService.standingsForCurrentRound;
   public readonly winner = this.tournamentService.winner;
   public readonly isAllMatchesConfirmed = this.tournamentService.isAllMatchesConfirmed;
+
   public readonly isReadOnly = computed(() => this.state()?.status === 'completed');
   public readonly maxVotesPerMatch = computed(() =>
     Math.max(1, this.state()?.participantsCount ?? 1)
   );
+
+  // Stato locale di spareggio / override vincitore (se non ancora persistito in TournamentService)
+  private readonly localTiebreakerOverride = signal<{
+    winnerTeamId: string;
+    method: 'votes' | 'penalties';
+    eliminatedIds: string[];
+  } | null>(null);
+
+  public readonly tiebreakerOpen = signal<boolean>(false);
+  private hasShownAutoTiebreaker = false;
+
+  // Lo spareggio si valuta SOLO a campionato finito e guardando la classifica FINALE (non la giornata corrente)
+  public readonly isTournamentFinished = computed(() => {
+    const s = this.state();
+    if (!s || s.matches.length === 0) return false;
+    return this.isAllMatchesConfirmed() && s.matches.every(m => m.confirmed);
+  });
+
+  public readonly topTieCheck = computed(() => {
+    if (!this.isTournamentFinished()) {
+      return {
+        needsTiebreaker: false,
+        contenders: null as [string, string] | null,
+        eliminatedIds: [] as string[]
+      };
+    }
+
+    const s = this.state();
+    if (!s) {
+      return {
+        needsTiebreaker: false,
+        contenders: null as [string, string] | null,
+        eliminatedIds: [] as string[]
+      };
+    }
+
+    // Calcolo classifica finale su TUTTE le partite del torneo (indipendente dalla giornata selezionata)
+    const map = new Map<string, StandingEntry>();
+    for (const v of s.vacations) {
+      map.set(v.id, {
+        teamId: v.id,
+        teamName: v.name,
+        points: 0,
+        wins: 0,
+        draws: 0,
+        losses: 0,
+        votesFor: 0,
+        votesAgainst: 0
+      });
+    }
+
+    for (const m of s.matches) {
+      if (!m.confirmed || m.score1 === null || m.score2 === null) continue;
+      const t1 = map.get(m.team1Id);
+      const t2 = map.get(m.team2Id);
+      if (!t1 || !t2) continue;
+
+      t1.votesFor = (t1.votesFor ?? 0) + m.score1;
+      t1.votesAgainst = (t1.votesAgainst ?? 0) + m.score2;
+      t2.votesFor = (t2.votesFor ?? 0) + m.score2;
+      t2.votesAgainst = (t2.votesAgainst ?? 0) + m.score1;
+
+      if (m.score1 > m.score2) {
+        t1.points += 3;
+        t1.wins += 1;
+        t2.losses += 1;
+      } else if (m.score2 > m.score1) {
+        t2.points += 3;
+        t2.wins += 1;
+        t1.losses += 1;
+      } else {
+        t1.points += 1;
+        t2.points += 1;
+        t1.draws += 1;
+        t2.draws += 1;
+      }
+    }
+
+    const finalStandings = Array.from(map.values()).sort((a, b) => {
+      if (b.points !== a.points) return b.points - a.points;
+      if (b.wins !== a.wins) return b.wins - a.wins;
+      const diffA = (a.votesFor ?? 0) - (a.votesAgainst ?? 0);
+      const diffB = (b.votesFor ?? 0) - (b.votesAgainst ?? 0);
+      if (diffB !== diffA) return diffB - diffA;
+      return (b.votesFor ?? 0) - (a.votesFor ?? 0);
+    });
+
+    return resolveTopTiebreaker(finalStandings, s.matches);
+  });
+
+  public readonly isTiebreakerPending = computed(() => {
+    const stateTie = this.state()?.tiebreaker;
+    if (stateTie?.status === 'resolved') return false;
+    if (this.localTiebreakerOverride()) return false;
+    return this.isTournamentFinished() && (stateTie?.status === 'pending' || this.topTieCheck().needsTiebreaker);
+  });
+
+  public readonly tiebreakerContenders = computed<[TiebreakerTeamOption, TiebreakerTeamOption] | null>(() => {
+    const contenders = this.topTieCheck().contenders;
+    if (!contenders) return null;
+    return [
+      { id: contenders[0], name: this.getTeamName(contenders[0]) },
+      { id: contenders[1], name: this.getTeamName(contenders[1]) }
+    ];
+  });
+
+  public readonly tiebreakerEliminated = computed<TiebreakerTeamOption[]>(() =>
+    this.topTieCheck().eliminatedIds.map(id => ({ id, name: this.getTeamName(id) }))
+  );
+
+  public readonly effectiveWinner = computed(() => {
+    const override = this.localTiebreakerOverride();
+    const list = this.standings();
+    if (override && list?.length) {
+      const found = list.find(r => r.teamId === override.winnerTeamId);
+      if (found) return found;
+    }
+    return this.winner();
+  });
 
   public readonly currentYear = new Date().getFullYear();
   public readonly coronationOpen = signal<boolean>(false);
@@ -39,7 +161,6 @@ export class CampionatoComponent implements OnInit {
 
   public draftScores = signal<Record<string, { s1: number | null; s2: number | null }>>({});
   public readonly restingVacation = this.tournamentService.currentRoundBye;
-
   public readonly wideLayout = signal<boolean>(this.loadWideLayoutPreference());
 
   public readonly roundsArray = computed(() => {
@@ -125,8 +246,12 @@ export class CampionatoComponent implements OnInit {
 
     this.syncDraftScoresForCurrentRound();
 
-    if (this.isAllMatchesConfirmed() && this.winner()) {
-      this.hasShownAutoCoronation = true;
+    if (this.isTournamentFinished()) {
+      if (this.isTiebreakerPending()) {
+        this.hasShownAutoTiebreaker = true;
+      } else if (this.effectiveWinner()) {
+        this.hasShownAutoCoronation = true;
+      }
     }
   }
 
@@ -212,11 +337,46 @@ export class CampionatoComponent implements OnInit {
     if (!draft || draft.s1 === null || draft.s2 === null) return;
     if (!this.isMatchVotesExact(match.id)) return;
 
+    this.localTiebreakerOverride.set(null);
     const saved = this.tournamentService.confirmMatchScore(match.id, draft.s1, draft.s2);
-    if (saved && this.isAllMatchesConfirmed() && !this.hasShownAutoCoronation && this.winner()) {
+    if (!saved || !this.isTournamentFinished()) return;
+
+    if (this.isTiebreakerPending() && !this.hasShownAutoTiebreaker) {
+      this.hasShownAutoTiebreaker = true;
+      this.openTiebreaker();
+      return;
+    }
+
+    if (!this.hasShownAutoCoronation && this.effectiveWinner()) {
       this.hasShownAutoCoronation = true;
       this.openCoronation();
     }
+  }
+
+  openTiebreaker(): void {
+    if (!this.tiebreakerContenders()) return;
+    this.tiebreakerOpen.set(true);
+  }
+
+  closeTiebreaker(): void {
+    this.tiebreakerOpen.set(false);
+  }
+
+  onTiebreakerResolved(event: TiebreakerResolutionEvent): void {
+    this.localTiebreakerOverride.set({
+      winnerTeamId: event.winnerTeamId,
+      method: event.method,
+      eliminatedIds: event.eliminatedIds
+    });
+
+    const serviceWithTiebreaker = this.tournamentService as unknown as {
+      resolveTiebreaker?: (ev: TiebreakerResolutionEvent) => void;
+    };
+    serviceWithTiebreaker.resolveTiebreaker?.(event);
+
+    this.tiebreakerOpen.set(false);
+    this.hasShownAutoCoronation = true;
+    this.openCoronation();
   }
 
   goToRound(round: number): void {
@@ -270,11 +430,18 @@ export class CampionatoComponent implements OnInit {
   }
 
   copyCoronationVerdict(): void {
-    const champ = this.winner();
+    const champ = this.effectiveWinner();
     if (!champ) return;
 
+    const override = this.localTiebreakerOverride();
+    const tieSuffix = override
+      ? override.method === 'penalties'
+        ? ' (vinto ai rigori)'
+        : ' (vinto allo spareggio)'
+      : '';
+
     const text =
-      `🏆 Campiondaggio ${this.currentYear} — Tratta FRL → ${champ.teamName} ` +
+      `🏆 Campiondaggio ${this.currentYear} — Tratta FRL → ${champ.teamName}${tieSuffix} ` +
       `(${champ.points} pt, ${champ.wins} V, ${champ.votesFor} voti a favore).`;
 
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -304,5 +471,47 @@ export class CampionatoComponent implements OnInit {
         // Ignora errori di storage in modalità privata
       }
     }
+  }
+
+  private readonly tiebreakerContenderSet = computed(() => {
+    const contenders = this.topTieCheck().contenders;
+    return new Set<string>(contenders ?? []);
+  });
+
+  private readonly tiebreakerEliminatedSet = computed(() => {
+    const overrideEliminated = this.localTiebreakerOverride()?.eliminatedIds;
+    const ids = overrideEliminated ?? this.topTieCheck().eliminatedIds;
+    return new Set<string>(ids);
+  });
+
+  public readonly tiebreakerWinnerId = computed(() =>
+    this.localTiebreakerOverride()?.winnerTeamId ?? null
+  );
+
+  public readonly tiebreakerMethod = computed<'votes' | 'penalties' | null>(() =>
+    this.localTiebreakerOverride()?.method ?? null
+  );
+
+  public isTiebreakerContender(teamId: string): boolean {
+    return this.isTiebreakerPending() && this.tiebreakerContenderSet().has(teamId);
+  }
+
+  public isTiebreakerEliminated(teamId: string): boolean {
+    return this.isTournamentFinished() &&
+      (this.isTiebreakerPending() || !!this.localTiebreakerOverride()) &&
+      this.tiebreakerEliminatedSet().has(teamId);
+  }
+
+  public isRowEliminatedInTiebreakerAware(row: {
+    teamId: string;
+    isLeader?: boolean;
+    isEliminated?: boolean;
+  }): boolean {
+    if (this.isTiebreakerContender(row.teamId)) return false;
+    if (this.isTournamentFinished() && this.isTiebreakerPending()) {
+      return Boolean(row.isEliminated) || this.tiebreakerEliminatedSet().has(row.teamId);
+    }
+    if (row.isLeader) return false;
+    return Boolean(row.isEliminated);
   }
 }

@@ -1,0 +1,71 @@
+<section class="tiebreaker-dialog" role="dialog" aria-modal="true" aria-label="Spareggio finale">
+  <header class="tb-header">
+    <span class="tb-badge">⚔️ SPAREGGIO</span>
+    <h2>Parità al vertice</h2>
+    @if (eliminatedNames().length) {
+      <p class="tb-eliminated">
+        Eliminata per spareggio a 3: <strong>{{ eliminatedNames().join(', ') }}</strong>
+      </p>
+    }
+  </header>
+
+  <div class="tb-contenders">
+    @for (team of contenders(); track team.id) {
+      <div class="tb-team-card">
+        <div class="tb-team-name">{{ team.name }}</div>
+        <label class="tb-vote-input">
+          Voti spareggio
+          <input
+            type="number"
+            min="0"
+            [ngModel]="votes()[team.id] ?? 0"
+            (ngModelChange)="setVote(team.id, $event)"
+          />
+        </label>
+      </div>
+    }
+  </div>
+
+  <div class="tb-actions">
+    <button type="button" class="btn-primary" (click)="confirmVotes()">
+      Conferma voti spareggio
+    </button>
+    @if (isVoteTie()) {
+      <button type="button" class="btn-penalties" (click)="runPenalties()">
+        ⚽ Ancora pari: vai ai rigori
+      </button>
+    }
+  </div>
+
+  @if (shootout(); as so) {
+    <div class="penalties-board">
+      <h3>Calci di rigore {{ so.suddenDeath ? '(Ad oltranza)' : '' }}</h3>
+
+      <div class="penalty-row">
+        <span class="penalty-team">{{ teamName(so.teamAId) }}</span>
+        <div class="penalty-slots">
+          @for (kick of so.kicksA; track kick.attempt) {
+            <span class="slot" [class.is-goal]="kick.scored" [class.is-miss]="!kick.scored">
+              {{ kick.scored ? '✓' : '✕' }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <div class="penalty-row">
+        <span class="penalty-team">{{ teamName(so.teamBId) }}</span>
+        <div class="penalty-slots">
+          @for (kick of so.kicksB; track kick.attempt) {
+            <span class="slot" [class.is-goal]="kick.scored" [class.is-miss]="!kick.scored">
+              {{ kick.scored ? '✓' : '✕' }}
+            </span>
+          }
+        </div>
+      </div>
+
+      <button type="button" class="btn-winner" (click)="finishWithWinner(so.winnerTeamId)">
+        🏆 Proclama vincitore ({{ teamName(so.winnerTeamId) }})
+      </button>
+    </div>
+  }
+</section>

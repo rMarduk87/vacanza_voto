@@ -14,7 +14,11 @@
         {{ wideLayout() ? '📱 Vista compatta' : '🖥️ Modalità estesa' }}
       </button>
 
-      @if (isAllMatchesConfirmed() && winner()) {
+      @if (isTiebreakerPending()) {
+        <button type="button" class="btn-crown" (click)="openTiebreaker()">
+          ⚔️ Spareggio
+        </button>
+      } @else if (isAllMatchesConfirmed() && effectiveWinner()) {
         <button type="button" class="btn-crown" (click)="openCoronation()">
           👑 Incoronazione
         </button>
@@ -63,15 +67,19 @@
       </span>
       <span>•</span>
       <span>Votanti configurati: <strong>{{ state()?.participantsCount ?? 0 }}</strong></span>
-      @if (winner()) {
+      @if (effectiveWinner(); as champ) {
         <span>•</span>
         <span>
-          Viaggio in testa: <strong>{{ winner()?.teamName }}</strong> ({{ winner()?.points }} pt)
+          Viaggio in testa: <strong>{{ champ.teamName }}</strong> ({{ champ.points }} pt)
         </span>
       }
     </div>
 
-    @if (isReadOnly()) {
+    @if (isTiebreakerPending()) {
+      <div class="readonly-banner">
+        ⚔️ Parità totale al vertice: completa lo spareggio (o i rigori) per incoronare il viaggio vincitore!
+      </div>
+    } @else if (isReadOnly()) {
       <div class="readonly-banner">
         🔒 Campionato concluso: tutte le gare di ogni giornata sono in sola lettura.
       </div>
@@ -243,16 +251,27 @@
           <tbody>
             @for (row of standings(); track row.teamId) {
               <tr
-                [class.row-leader]="row.isLeader"
-                [class.row-eliminated]="row.isEliminated && !row.isLeader"
+                [class.row-leader]="(row.isLeader && !isTiebreakerPending()) || tiebreakerWinnerId() === row.teamId"
+                [class.row-tiebreaker]="isTiebreakerContender(row.teamId)"
+                [class.row-eliminated]="isRowEliminatedInTiebreakerAware(row)"
               >
                 <td class="pos-cell">{{ row.position }}</td>
                 <td class="team-cell">
                   {{ row.teamName }}
-                  @if (row.isLeader) {
+                  @if (isTiebreakerContender(row.teamId)) {
+                    <span class="tag-pill tag-tiebreaker">⚔️ Spareggio</span>
+                  } @else if (row.isLeader && !isTiebreakerPending()) {
                     <span class="tag-pill tag-gold">1°</span>
+                  } @else if (isTiebreakerEliminated(row.teamId)) {
+                    <span class="tag-pill tag-red">3ª eliminata</span>
                   } @else if (row.isEliminated) {
                     <span class="tag-pill tag-red">Eliminata</span>
+                  }
+
+                  @if (tiebreakerWinnerId() === row.teamId || (state()?.tiebreaker?.status === 'resolved' && state()?.tiebreaker?.winnerTeamId === row.teamId)) {
+                    <span class="tag-pill tag-gold">
+                      {{ (tiebreakerMethod() === 'penalties' || state()?.tiebreaker?.shootout) ? '⚽ Rigori' : '⚔️ Spareggio' }}
+                    </span>
                   }
                 </td>
                 <td class="points-cell">{{ row.points }}</td>
@@ -284,19 +303,34 @@
     </p>
   </footer>
 
+  <!-- DIALOG DI SPAREGGIO (in caso di parità a fine classifica) -->
+  @if (tiebreakerOpen() && tiebreakerContenders(); as contenders) {
+    <app-tiebreaker-dialog
+      [contenders]="contenders"
+      [eliminated]="tiebreakerEliminated()"
+      (resolved)="onTiebreakerResolved($event)"
+      (cancelled)="closeTiebreaker()"
+    />
+  }
+
   <!-- DIALOG DI INCORONAZIONE -->
-  @if (coronationOpen() && winner()) {
+  @if (coronationOpen() && effectiveWinner(); as champ) {
     <div class="coronation-backdrop" role="dialog" aria-modal="true" aria-labelledby="coronation-title">
       <div class="coronation-modal">
         <div class="crown-icon">👑🏖️</div>
         <span class="coronation-badge">VERDETTO DEL GUSCIO</span>
         <h2 id="coronation-title" class="coronation-title">Viaggio Vincitore Incoronato!</h2>
-        <p class="winner-name">{{ winner()?.teamName }}</p>
+        <p class="winner-name">{{ champ.teamName }}</p>
         <p class="winner-stats">
-          Chiusa con <strong>{{ winner()?.points }} punti</strong>,
-          <strong>{{ winner()?.wins }} vittorie</strong> e
-          <strong>{{ winner()?.votesFor }} voti a favore</strong>.
+          Chiusa con <strong>{{ champ.points }} punti</strong>,
+          <strong>{{ champ.wins }} vittorie</strong> e
+          <strong>{{ champ.votesFor }} voti a favore</strong>.
         </p>
+        @if (tiebreakerWinnerId() === champ.teamId || (state()?.tiebreaker?.status === 'resolved' && state()?.tiebreaker?.winnerTeamId === champ.teamId)) {
+          <p class="winner-tiebreaker-note">
+            {{ (tiebreakerMethod() === 'penalties' || state()?.tiebreaker?.shootout) ? '⚽ Vittoria ottenuta ai calci di rigore!' : '⚔️ Vittoria ottenuta allo spareggio!' }}
+          </p>
+        }
         <div class="coronation-actions">
           <button
             type="button"

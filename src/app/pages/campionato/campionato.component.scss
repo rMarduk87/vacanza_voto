@@ -538,6 +538,18 @@
   color: #334155;
 }
 
+.winner-tiebreaker-note {
+  display: inline-block;
+  margin: -0.75rem 0 1.5rem 0;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: #fef08a;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
 .coronation-actions {
   display: flex;
   gap: 0.65rem;
@@ -696,4 +708,16 @@
       display: none;
     }
   }
+}
+
+.standings-table tbody tr.row-tiebreaker {
+  background: linear-gradient(90deg, #e0f2fe 0%, #bae6fd 100%);
+  color: #0c4a6e;
+  font-weight: 700;
+  box-shadow: inset 4px 0 0 #0284c7;
+}
+
+.tag-tiebreaker {
+  background: #0284c7;
+  color: #ffffff;
 }

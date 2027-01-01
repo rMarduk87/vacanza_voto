@@ -1,8 +1,9 @@
 import { Component, EventEmitter, HostListener, OnInit, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { TournamentService } from '../../services/tournament-service';
-import { getCategoryIcon, VACATION_CATEGORIES, VacationCategory } from '../../models/tournament.model';
+import { TournamentService } from '../../../services/tournament-service';
+import { getCategoryIcon, VACATION_CATEGORIES, VacationCategory } from '../../../models/tournament.model';
+
 
 @Component({
   selector: 'app-setup-dialog',

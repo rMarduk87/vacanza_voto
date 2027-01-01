@@ -2,10 +2,10 @@ import { Component, OnDestroy, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TournamentService } from '../../services/tournament-service';
-import { SetupDialogComponent } from '../../components/dialogs/setup-dialog.component';
 import { AudioService } from '../../services/audio-service';
 import { getCategoryIcon, VacationCategory } from '../../models/tournament.model';
 import { CategoryArtwork, generateCategoryArtwork } from '../../models/vacantion.model';
+import { SetupDialogComponent } from '../../components/dialogs/setup/setup-dialog.component';
 
 
 @Component({

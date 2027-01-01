@@ -473,6 +473,8 @@ export class TournamentService {
     return freshDraft;
   }
 
+  
+
   private generateSingleRoundRobinSchedule(vacations: VacationOption[]): {
     matches: MatchItem[];
     byesByRound: Record<number, VacationOption>;
@@ -523,5 +525,7 @@ export class TournamentService {
 
     return { matches, byesByRound };
   }
+
+  
   
 }

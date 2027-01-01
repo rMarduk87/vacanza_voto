@@ -1,0 +1,29 @@
+.penalty-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.slot {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  border: 2px solid transparent;
+}
+
+.slot.is-goal {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #22c55e;
+}
+
+.slot.is-miss {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #ef4444;
+}
